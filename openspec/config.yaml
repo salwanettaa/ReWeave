@@ -1,0 +1,15 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  Project: ReWeave (Tech League 2026 Software Development Competition).
+  Authoritative specs live in docs/prd.md, docs/architecture.md, docs/schema.md, docs/design.md, and docs/rules.md.
+  Primary customer focus: manufacturing Buyers sourcing industrial surplus (MVP: textile offcuts -> furniture/upholstery).
+  Maintain strict privacy isolation (never expose asking_price_private or max_price_private across company boundaries), deterministic economic calculations, and Dual Human-in-the-Loop approval bound to terms_version.
+  Use 100% synthetic/dummy demo data only.
+
+operations:
+  apply:
+    guidance:
+      - Run `node scripts/sync-licenses.mjs` whenever package.json changes and ensure new AI models/APIs/tools are logged in docs/AI_AND_LICENSES.md.
+      - Respect docs/rules.md and vertical folder ownership in docs/architecture.md.
