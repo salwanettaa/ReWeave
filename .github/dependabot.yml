@@ -10,3 +10,8 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    groups:
+      # Keep CodeQL init and analyze on the same action version.
+      ci-actions:
+        patterns:
+          - '*'
