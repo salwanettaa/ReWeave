@@ -149,6 +149,21 @@ test("a terms revision appends a version and invalidates prior approvals", () =>
   );
 });
 
+test("rejects invalid terms before they can be approved", () => {
+  for (const invalidTerms of [
+    { ...terms, unitPrice: -1 },
+    { ...terms, quantityKg: 0 },
+    { ...terms, processingCost: Number.NaN },
+    { ...terms, qualityTerms: "   " },
+    { ...terms, deliveryTerms: "" },
+  ]) {
+    assert.throws(
+      () => appendTermsVersion(createDealCoreState("buyer-1", "producer-1"), invalidTerms),
+      (error) => error instanceof DealCoreError && error.code === "INVALID_TERMS"
+    );
+  }
+});
+
 test("rejects an approval from an outsider, duplicate decision, or a rejected deal", () => {
   const deal = pendingDeal();
   assert.throws(

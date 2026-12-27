@@ -4,6 +4,7 @@ export type ApprovalDecision = "APPROVED" | "REJECTED" | "INVALIDATED";
 
 export type DealCoreErrorCode =
   | "INVALID_ECONOMIC_INPUT"
+  | "INVALID_TERMS"
   | "TERMINAL_DEAL"
   | "TERMS_NOT_PENDING"
   | "STALE_TERMS_VERSION"
@@ -174,6 +175,30 @@ export type DealApproval = Readonly<{
   decision: ApprovalDecision;
 }>;
 
+function validateDealTerms(terms: DealTerms): void {
+  for (const [name, value] of [
+    ["unitPrice", terms.unitPrice],
+    ["quantityKg", terms.quantityKg],
+    ["processingCost", terms.processingCost],
+  ] as const) {
+    if (!Number.isFinite(value) || value < 0) {
+      throw new DealCoreError("INVALID_TERMS", `${name} must be a finite, non-negative number.`);
+    }
+  }
+
+  if (terms.quantityKg === 0) {
+    throw new DealCoreError("INVALID_TERMS", "quantityKg must be greater than zero.");
+  }
+  if (
+    typeof terms.qualityTerms !== "string" ||
+    !terms.qualityTerms.trim() ||
+    typeof terms.deliveryTerms !== "string" ||
+    !terms.deliveryTerms.trim()
+  ) {
+    throw new DealCoreError("INVALID_TERMS", "qualityTerms and deliveryTerms must not be empty.");
+  }
+}
+
 export type DealCoreState = Readonly<{
   buyerCompanyId: string;
   producerCompanyId: string;
@@ -217,6 +242,7 @@ export function appendTermsVersion(state: DealCoreState, terms: DealTerms): Deal
   if (state.status === "EXECUTED" || state.status === "FAILED") {
     throw new DealCoreError("TERMINAL_DEAL", "Terms cannot change after the deal has ended.");
   }
+  validateDealTerms(terms);
 
   const version = state.currentTermsVersion + 1;
   const invalidations = state.approvals
