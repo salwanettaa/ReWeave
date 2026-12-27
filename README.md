@@ -4,7 +4,7 @@
 
 > **Kompetisi:** Tech League 2026 (GDG on Campus IPB University) — Cabang *Software Development*  
 > **Tema:** *"Agentic Era: Human-AI Collaboration in the Digital Economy"*  
-> **Status Repo Saat Ini:** Fase Spesifikasi, Arsitektur, & Workflow OpenSpec (sebelum *scaffolding* aplikasi Next.js + Prisma). Seluruh data demo bersifat **100% sintetis/fiktif**.
+> **Status Repo Saat Ini:** Kerangka Next.js dan Prisma sudah ada; fitur bisnis dan model database masih direncanakan. Seluruh data demo bersifat **100% sintetis/fiktif**.
 
 ---
 
@@ -42,7 +42,7 @@ Rincian spesifikasi tersimpan di folder [`docs/`](./docs):
 
 ## System Prerequisites
 
-- **Node.js:** `v22.20.0` atau lebih baru (terverifikasi berjalan di `v24.8.0`)
+- **Node.js:** `v24` LTS untuk pengembangan dan CI
 - **npm:** `v10+`
 - **Git:** `v2.40+`
 - **Database:** PostgreSQL instance (lokal, Supabase, atau Neon) *(untuk fase aplikasi)*
@@ -83,13 +83,11 @@ node scripts/sync-licenses.mjs
 
 ### 2. Setup Aplikasi (Setelah Fase Scaffold Next.js + Prisma Selesai)
 
-> **Catatan:** Direktori `src/` dan `prisma/` akan di-scaffold melalui `/openspec-propose` → `/openspec-apply-change`. Setelah `package.json` tersedia:
+> **Catatan:** Kerangka `src/` dan `prisma/` telah tersedia. Fitur baru mengikuti OpenSpec dan kepemilikan modul di `docs/architecture.md`.
 
 ```bash
-npm install
+npm ci
 npx prisma generate
-npx prisma db push
-npx prisma db seed
 npm run dev
 ```
 
@@ -97,7 +95,26 @@ Aplikasi akan berjalan di `http://localhost:3000`.
 
 ---
 
-## Usage Example (Alur Demo End-to-End)
+## Testing and CI (Current Scaffold)
+
+The current application implements a landing page and an empty Prisma datasource. Business features and AI integrations described below are planned, not currently available. Use Node.js 24 and install exactly the locked dependencies:
+
+```bash
+npm ci
+npm run lint
+npm run typecheck
+npm run db:validate
+npm run db:generate
+npm run test:unit:coverage
+npm run build
+npm run test:smoke
+```
+
+GitHub Actions runs these checks on pull requests targeting `main` and pushes to `main`, together with npm audit, CodeQL, and PostgreSQL 16 migration/integration checks. A local integration run requires a dedicated PostgreSQL database named `reweave_ci`, user `reweave_ci`, on localhost port 5432 and a matching `DATABASE_URL`; run `npm run db:migrate:ci` then `npm run test:integration`. The guard refuses other databases. The current schema has no models or migrations, so the integration check verifies connectivity and a real query only.
+
+See [CI and merge checks](./docs/CI_AND_PRODUCTION.md) for required branch protection settings. Vercel deployment is managed separately.
+
+## Usage Example (Alur Demo End-to-End; Planned)
 
 1. Buka aplikasi dan pastikan akun aktif melalui **Demo Account Switcher** di header (default atau switch ke **Buyer**: *CV Furnitur Nusantara — Bandung*).
 2. Pada **Material Requirements** (`/requirements`), lihat atau buat profil kebutuhan kain pelapis sofa (300–800 kg, biaya supplier pembanding Rp8.000/kg).

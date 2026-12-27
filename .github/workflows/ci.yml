@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Quality and smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: postgresql://reweave_ci:ci-only-password@127.0.0.1:5432/reweave_ci?schema=public
+      CI: true
+      NEXT_TELEMETRY_DISABLED: 1
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: reweave_ci
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: reweave_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U reweave_ci -d reweave_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Validate Prisma schema and generate client
+        run: |
+          npm run db:validate
+          npm run db:generate
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Validate migrations on disposable PostgreSQL
+        run: npm run db:migrate:ci
+      - name: Unit tests with coverage and JUnit report
+        run: |
+          mkdir -p reports
+          set -o pipefail
+          node --import tsx --test --experimental-test-coverage --test-reporter=spec --test-reporter=junit --test-reporter-destination=stdout --test-reporter-destination=reports/unit.xml tests/unit/*.test.ts | tee reports/unit-coverage.txt
+      - name: Database integration tests
+        run: npm run test:integration
+      - name: Optimized production build
+        run: npm run build
+      - name: Production HTTP smoke tests
+        run: npm run test:smoke
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-reports
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  dependency-audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Audit locked dependency tree
+        run: |
+          mkdir -p reports
+          npm audit --audit-level=high --json > reports/npm-audit.json
+      - name: Upload security audit
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: npm-audit
+          path: reports/npm-audit.json
+          if-no-files-found: warn
+          retention-days: 14
