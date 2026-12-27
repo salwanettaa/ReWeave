@@ -19,7 +19,7 @@ const migrationDirs = fs.existsSync(migrationsPath)
 
 if (migrationDirs.length === 0) {
   console.log("No migration files yet; checking that the Prisma data model is empty.");
-  runPrisma(["migrate", "diff", "--from-empty", "--to-schema-datamodel", "prisma/schema.prisma", "--exit-code"]);
+  runPrisma(["migrate", "diff", "--from-empty", "--to-schema", "prisma/schema.prisma", "--exit-code"]);
 } else {
   for (const dir of migrationDirs) {
     if (!fs.existsSync(path.join(migrationsPath, dir.name, "migration.sql"))) {

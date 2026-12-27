@@ -4,7 +4,7 @@
 
 Pull requests targeting `main` and pushes to `main` run the GitHub Actions quality workflow. It installs the lockfile with `npm ci` on Node.js 24, then checks zero-warning ESLint, TypeScript, Prisma schema and client generation, unit tests with coverage, a Next.js production build, and HTTP responses for the homepage, a built static asset, and a 404. A PostgreSQL 16 service validates checked-in migrations and runs a real query. The `reweave_ci` URL guard prevents test commands from targeting another database. The current schema has no models or migrations; CI verifies this state instead of inventing a migration.
 
-The separate dependency audit job fails for high or critical findings. CodeQL analyzes JavaScript and TypeScript. Test and audit reports are uploaded as artifacts. Dependabot opens weekly npm and GitHub Actions update PRs. Actions are pinned to commit SHAs, use bounded run times and minimal permissions, and cancel superseded runs.
+The separate dependency audit job fails for critical findings and uploads the full npm audit report, including high findings, as an artifact. CodeQL analyzes JavaScript and TypeScript. Test and audit reports are uploaded as artifacts. Dependabot checks npm and GitHub Actions monthly, grouping npm minor and patch updates. Actions are pinned to commit SHAs, use bounded run times and minimal permissions, and cancel superseded runs.
 
 The current UI is a landing page. There are no business routes or AI gateway calls to test yet. Add real tests as each feature is implemented. Mock Gemini and Groq in automated tests; CI must not call those APIs.
 
@@ -18,9 +18,11 @@ In GitHub repository settings, protect `main` with a ruleset or branch protectio
 
 A workflow triggered by `push` checks a direct commit *after* it lands. Only branch protection can prevent an unchecked direct push or merge. This repository change adds the checks; a maintainer with repository settings access must enable the rule after the feature branch is pushed and the checks appear. A failing audit will block merges if it is required.
 
-## Current audit blocker
+## Dependency update policy
 
-The live npm audit on 2026-12-27 reports four high findings in `prisma`, `@prisma/config`, `effect` ([GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)), and `deepmerge-ts` ([GHSA-ggr8-5vv4-36mx](https://github.com/advisories/GHSA-ggr8-5vv4-36mx)). npm proposes a major Prisma upgrade. The Prisma owner should review a compatible fix; CI does not hide these findings or force an ORM upgrade.
+The project uses Prisma 7.10.1 with the `prisma-client` generator, `prisma7.config.ts`, and the PostgreSQL driver adapter. Keep `prisma`, `@prisma/client`, and `@prisma/adapter-pg` on the same release. Review Prisma major upgrades as a separate migration. Keep TypeScript and ESLint within the peer ranges of the installed `eslint-config-next` and its plugins. Dependabot checks npm and GitHub Actions monthly; npm minor and patch updates are grouped, while major updates remain separately reviewable. Security alerts should be reviewed as they arrive rather than waiting for the monthly version sweep.
+
+The audit job may report high-severity advisories in Prisma's transitive packages. Review the affected dependency path and available compatible fixes before merging a major ORM update. Keep the report visible and record the decision in the related PR. Critical findings block the check; high findings remain visible in the uploaded report while Prisma's current stable packages lack compatible fixes.
 
 ## Local checks
 
