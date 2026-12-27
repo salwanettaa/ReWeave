@@ -11,6 +11,8 @@ Bagian dependensi **diperbarui otomatis** oleh `scripts/sync-licenses.mjs` (lewa
 | :--- | :--- | :--- |
 | **Google Antigravity** (Gemini models) | Brainstorming arsitektur, penyusunan spec, *vibe coding*, debugging, dokumentasi | IDE & AI coding assistant (dideklarasikan di Surat Orisinalitas) |
 | **OpenSpec CLI (`@fission-ai/openspec` v2.4.2)** | *Spec-driven development* workflow (`explore → propose → apply → archive`) | Open-source (`MIT` License) |
+| **OpenAI Codex** | Implementasi CI, pengujian, dan dokumentasi merge checks | AI coding assistant; deklarasikan pada Surat Orisinalitas dan Pitch Deck |
+| **GitHub Actions / CodeQL / Dependabot** | CI, analisis keamanan, dan pembaruan dependensi | Layanan GitHub; bukan dependensi runtime |
 
 *(Tambahkan baris baru jika anggota tim lain memakai Cursor, GitHub Copilot, Claude Code, atau ChatGPT.)*
 
@@ -69,4 +71,5 @@ Bagian dependensi **diperbarui otomatis** oleh `scripts/sync-licenses.mjs` (lewa
 | Tanggal | Aksi / Perubahan | Oleh |
 | :--- | :--- | :--- |
 | 2026-12-26 | Inisialisasi repo Git, OpenSpec CLI (`2.4.2`), dan tracker otomatis `docs/AI_AND_LICENSES.md` | Netta / Antigravity |
+| 2026-12-27 | Codex, GitHub Actions, CodeQL, Dependabot, dan Node.js test runner (tanpa dependensi npm baru) | Codex |
 | 2026-12-27 | Inisialisasi kerangka Next.js (`16.5.3`), Tailwind CSS (`4.3.3`), shadcn/ui (`4.24.1`), Prisma (`6.19.3`), `@google/genai`, `groq-sdk`, `zod`, dan modul PDF/CSV | Netta / Antigravity |
