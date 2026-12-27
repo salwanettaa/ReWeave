@@ -3,7 +3,7 @@ flowchart TB
 
     subgraph Technical["Technical ownership"]
         Netta["NETTA — contracts and integration<br/>Own Prisma schema + shared API contracts<br/>Own deal state, deterministic economics, agent orchestration<br/>Integrate and review cross-module PRs"]
-        Kalya["KALYA — Buyer flow and QA data<br/>Own requirements flow and matching scenarios<br/>Create synthetic seed data and A/B acceptance checks<br/>Verify privacy and economic edge cases"]
+        Kalya["KALYA — Buyer flow, Supabase and QA data<br/>Own requirements flow and matching scenarios<br/>Connect shared DB after checking migration baseline<br/>Create synthetic seed data and A/B acceptance checks"]
         Alex["ALEX — Frontend<br/>Own app shell, demo switcher, dashboard and deal UI<br/>Connect pages to agreed API contracts<br/>Prepare real app screenshots for poster"]
         Erick["ERICK — Producer flow and CI<br/>Repair dependency alignment and keep required CI green<br/>Own sample/upload listing and human extraction review<br/>Prepare the end-to-end demo recording"]
     end

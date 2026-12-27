@@ -13,6 +13,7 @@
     "test:integration": "node scripts/check-test-db.mjs && tsx --test tests/integration/*.test.ts",
     "test:smoke": "node scripts/smoke.mjs",
     "db:validate": "prisma validate",
+    "db:migrate:deploy": "prisma migrate deploy",
     "db:migrate:ci": "node scripts/migrate-ci.mjs",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
