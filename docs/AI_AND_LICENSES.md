@@ -33,7 +33,33 @@ Bagian dependensi **diperbarui otomatis** oleh `scripts/sync-licenses.mjs` (lewa
 | Package | Tipe | Versi | Lisensi | Sumber / Keterangan |
 | :--- | :--- | :--- | :--- | :--- |
 | `@fission-ai/openspec` | Global Dev CLI | `2.4.2` | `MIT` | https://github.com/Fission-AI/OpenSpec |
-| *(Menunggu inisialisasi `package.json` aplikasi)* | — | — | — | Akan terisi otomatis saat dependensi proyek dipasang |
+| `@base-ui/react` | Runtime | `1.10.0` | `MIT` | https://base-ui.com |
+| `@google/genai` | Runtime | `3.12.0` | `Apache-2.0` | https://github.com/googleapis/js-genai#readme |
+| `@prisma/client` | Runtime | `6.19.3` | `Apache-2.0` | https://www.prisma.io |
+| `class-variance-authority` | Runtime | `0.7.1` | `Apache-2.0` | https://github.com/joe-bell/cva#readme |
+| `cn` | Runtime | `0.5.2` | `MIT` | https://github.com/shadcn-ui/cn |
+| `csv-parse` | Runtime | `7.0.3` | `MIT` | https://csv.js.org/parse |
+| `groq-sdk` | Runtime | `1.6.0` | `Apache-2.0` | github:groq/groq-typescript |
+| `lucide-react` | Runtime | `1.96.0` | `ISC` | https://lucide.dev |
+| `next` | Runtime | `16.5.3` | `MIT` | https://nextjs.org |
+| `pdf-parse` | Runtime | `2.4.5` | `Apache-2.0` | https://mehmet-kozan.github.io/pdf-parse/ |
+| `pdfkit` | Runtime | `0.21.0` | `MIT` | http://pdfkit.org/ |
+| `react` | Runtime | `19.3.1` | `MIT` | https://react.dev/ |
+| `react-dom` | Runtime | `19.3.1` | `MIT` | https://react.dev/ |
+| `shadcn` | Runtime | `4.24.1` | `MIT` | https://ui.shadcn.com |
+| `tw-animate-css` | Runtime | `1.5.0` | `MIT` | https://github.com/Wombosvideo/tw-animate-css#readme |
+| `zod` | Runtime | `4.6.7` | `MIT` | https://zod.dev |
+| `@tailwindcss/turbopack` | Dev | `4.3.3` | `MIT` | https://tailwindcss.com |
+| `@types/node` | Dev | `22.20.8` | `MIT` | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node |
+| `@types/pdfkit` | Dev | `0.17.7` | `MIT` | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/pdfkit |
+| `@types/react` | Dev | `19.3.4` | `MIT` | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react |
+| `@types/react-dom` | Dev | `19.3.0` | `MIT` | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react-dom |
+| `eslint` | Dev | `10.17.0` | `MIT` | https://eslint.org |
+| `eslint-config-next` | Dev | `16.5.3` | `MIT` | https://nextjs.org/docs/app/api-reference/config/eslint |
+| `prisma` | Dev | `6.19.3` | `Apache-2.0` | https://www.prisma.io |
+| `tailwindcss` | Dev | `4.3.3` | `MIT` | https://tailwindcss.com |
+| `tsx` | Dev | `4.23.16` | `MIT` | https://tsx.hirok.io |
+| `typescript` | Dev | `5.9.3` | `Apache-2.0` | https://www.typescriptlang.org/ |
 <!-- AUTO-SYNC:DEPS-END -->
 
 ---
@@ -43,3 +69,4 @@ Bagian dependensi **diperbarui otomatis** oleh `scripts/sync-licenses.mjs` (lewa
 | Tanggal | Aksi / Perubahan | Oleh |
 | :--- | :--- | :--- |
 | 2026-12-26 | Inisialisasi repo Git, OpenSpec CLI (`2.4.2`), dan tracker otomatis `docs/AI_AND_LICENSES.md` | Netta / Antigravity |
+| 2026-12-27 | Inisialisasi kerangka Next.js (`16.5.3`), Tailwind CSS (`4.3.3`), shadcn/ui (`4.24.1`), Prisma (`6.19.3`), `@google/genai`, `groq-sdk`, `zod`, dan modul PDF/CSV | Netta / Antigravity |
