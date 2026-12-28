@@ -8,11 +8,11 @@
 
 - **Nama & Tagline:** **ReWeave** — *Weaving Industrial Surplus Back Into Value*
 - **Arah Visual:** *Clean Industrial Eco-Tech* (terang, kontras tinggi, mudah dibaca pada rekaman layar 720p/1080p dan *screen share* Zoom).
-- **Palet Warna Utama:**
-  - **Primary (Industrial Emerald):** `#0F766E` / Tailwind `teal-700` (aksi utama, brand accent)
-  - **Secondary / Background:** `#F8FAFC` (`slate-50`) dengan permukaan kartu `#FFFFFF` dan border halus `#E2E8F0` (`slate-200`)
-  - **Producer Accent (Supply):** `#D97706` (`amber-600`)
-  - **Buyer Accent (Demand):** `#2563EB` (`blue-600`)
+- **Palet Warna Utama (implementasi demo):**
+  - **Primary Purple:** `#62359B` (aksi utama, navigasi aktif, brand)
+  - **Circular Green:** `#2F8B60` (material, dampak, status positif)
+  - **Background:** `#F8FAF7` dengan permukaan kartu `#FFFFFF` dan border `#E8ECE7`
+  - **Buyer Accent:** ungu muda `#F4EFFA`; **Producer Accent:** hijau muda `#EAF7EE`
   - **Semantic Status Colors (Wajib selalu ditemani Ikon + Teks, tidak pernah warna saja):**
     - `EXECUTED` / `AGREED` / `ACTIVE`: Emerald (`#059669`) + Check icon
     - `PENDING_APPROVAL` / `NEEDS_REVIEW`: Amber (`#D97706`) + Clock/Alert icon
