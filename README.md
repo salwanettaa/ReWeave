@@ -4,7 +4,7 @@
 
 > **Kompetisi:** Tech League 2026 (GDG on Campus IPB University) — Cabang *Software Development*  
 > **Tema:** *"Agentic Era: Human-AI Collaboration in the Digital Economy"*  
-> **Status Repo Saat Ini:** Kerangka Next.js dan Prisma sudah ada; fitur bisnis dan model database masih direncanakan. Seluruh data demo bersifat **100% sintetis/fiktif**.
+> **Status Repo Saat Ini:** Demo interaktif empat halaman tersedia dengan data sintetis. Database, AI agents, dan isolasi data server-side belum terhubung.
 
 ---
 
@@ -95,9 +95,15 @@ Aplikasi akan berjalan di `http://localhost:3000`.
 
 ---
 
-## Testing and CI (Current Scaffold)
+## Current Demo Implementation
 
-The current application implements a landing page and an empty Prisma datasource. Business features and AI integrations described below are planned, not currently available. Use Node.js 24 and install exactly the locked dependencies:
+The app now has four working screens: Dashboard, Material Requirements, Material Listings, and Deal Room. To try the full synthetic flow, switch to **PT Tekstil Maju Jaya**, open **Material Sisa**, load **Sample A**, confirm the extracted fields, open the match for **CV Furnitur Nusantara**, and run the negotiation. Approve once as the Producer, switch to **CV Furnitur Nusantara**, and approve again. The Dashboard then counts the executed demo deal. Sample B demonstrates a quality failure.
+
+Demo state is stored in the current browser's `localStorage`. PDF/CSV intake uses text extraction and simple field heuristics; negotiation is deterministic simulation with an explicit tool log. The Gemini/Groq agents, PostgreSQL persistence, and server-side tenant isolation remain future integration work. **Do not use this client-side demo with real company data or prices.**
+
+## Testing and CI
+
+The current application includes a browser-based synthetic demo and an empty Prisma datasource. Database-backed business features and AI integrations are planned. Use Node.js 24 and install exactly the locked dependencies:
 
 ```bash
 npm ci
