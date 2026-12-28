@@ -110,7 +110,7 @@ npm run build
 npm run test:smoke
 ```
 
-GitHub Actions runs these checks on pull requests targeting `main` and pushes to `main`, together with npm audit, CodeQL, and PostgreSQL 16 migration/integration checks. A local integration run requires a dedicated PostgreSQL database named `reweave_ci`, user `reweave_ci`, on localhost port 5432 and a matching `DATABASE_URL`; run `npm run db:migrate:ci` then `npm run test:integration`. The guard refuses other databases. The current schema has no models or migrations, so the integration check verifies connectivity and a real query only.
+GitHub Actions runs these checks on pull requests targeting `main` and pushes to `main`, together with npm audit, CodeQL, and PostgreSQL 16 migration/integration checks. A local integration run requires a dedicated PostgreSQL database named `reweave_ci`, user `reweave_ci`, on localhost port 5432 and a matching `DATABASE_URL`; run `npm run db:migrate:ci` then `npm run test:integration`. The guard refuses other databases. The Prisma schema and initial migration are checked in. Before applying the migration to a team database, confirm its existing schema and migration history with its owner, set `DATABASE_URL` in `.env`, then run `npm run db:migrate:deploy`.
 
 See [CI and merge checks](./docs/CI_AND_PRODUCTION.md) for required branch protection settings. Vercel deployment is managed separately.
 

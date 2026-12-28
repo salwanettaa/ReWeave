@@ -79,8 +79,7 @@ ReWeave/
     │   │   └── buyer-agent.ts      # [Netta] Buyer Agent prompt, tools, turn handler
     │   ├── engine/
     │   │   ├── matching.ts         # [Netta] Hard filters & 5-dimension compatibility scoring
-    │   │   ├── economics.ts        # [Netta] Landed cost, logistics tariff, buyer savings, net benefit
-    │   │   └── state-machine.ts    # [Netta] Listing & DealRoom state transition guards
+    │   │   └── deal-core.ts        # [Netta] Deterministic economics, terms versioning & dual approval
     │   └── documents/
     │       ├── parser.ts           # [Erick] PDF/CSV extraction + confidence scoring
     │       └── contract-pdf.ts     # [Erick] Generator Draft MoU/PO (PDF)
