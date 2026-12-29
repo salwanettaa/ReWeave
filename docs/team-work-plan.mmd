@@ -1,0 +1,40 @@
+flowchart TB
+    Goal["Target: working end-to-end demo by 5 Jan 2027<br/>Submit before 6 Jan 2027, 23:59 WIB"]
+
+    subgraph Technical["Technical ownership"]
+        Netta["NETTA — contracts and integration<br/>Own Prisma schema + shared API contracts<br/>Own deal state, deterministic economics, agent orchestration<br/>Integrate and review cross-module PRs"]
+        Kalya["KALYA — Buyer flow, Supabase and QA data<br/>Own requirements flow and matching scenarios<br/>Connect shared DB after checking migration baseline<br/>Create synthetic seed data and A/B acceptance checks"]
+        Alex["ALEX — Frontend<br/>Own app shell, demo switcher, dashboard and deal UI<br/>Connect pages to agreed API contracts<br/>Prepare real app screenshots for poster"]
+        Erick["ERICK — Producer flow and CI<br/>Repair dependency alignment and keep required CI green<br/>Own sample/upload listing and human extraction review<br/>Prepare the end-to-end demo recording"]
+    end
+
+    subgraph Deliverables["Competition deliverables"]
+        Poster["Poster — ALEX<br/>UI screenshots, architecture/feature summary, QR to public preview"]
+        Proposal["Technical proposal — NETTA + KALYA<br/>Netta: architecture, agent workflow, implementation<br/>Kalya: problem, evidence, scope, metrics, editing and format"]
+        Video["Demo video — ERICK<br/>One-take 90 sec–3 min; actual tool call/action and human approval"]
+        Repo["Public repo + live app<br/>README, synthetic data, accessible demo"]
+    end
+
+    subgraph Milestones["Build order"]
+        M1["28–29 Dec<br/>Agree schema/API contract; fix dependency versions"]
+        M2["30 Dec–2 Jan<br/>Implement one happy path: requirement → listing → match → deal"]
+        M3["3–4 Jan<br/>Add agent action + human approval; deploy and test A/B cases"]
+        M4["5 Jan<br/>Freeze candidate; record video; finish proposal/poster/repo checks"]
+    end
+
+    Goal --> Netta
+    Goal --> Kalya
+    Goal --> Alex
+    Goal --> Erick
+    Alex --> Poster
+    Netta --> Proposal
+    Kalya --> Proposal
+    Erick --> Video
+    Alex --> Repo
+    Netta --> Repo
+    Kalya --> Repo
+    Erick --> Repo
+    M1 --> M2 --> M3 --> M4
+    Netta -. shared contract .-> Kalya
+    Netta -. shared contract .-> Erick
+    Alex -. UI integration .-> Netta

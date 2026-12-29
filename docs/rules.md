@@ -11,7 +11,7 @@ File ini wajib dipatuhi oleh seluruh anggota tim (**Netta, Kalya, Alex, Erick**)
    - Seluruh API serializer wajib memfilter field rahasia berdasarkan perusahaan aktif di session/demo context.
 2. **Kalkulasi Finansial 100% Deterministik:**
    - LLM **tidak boleh** menghitung sendiri total biaya, ongkos kirim, *landed cost*, *buyer savings*, atau *producer net benefit*.
-   - Seluruh angka ekonomi wajib berasal dari fungsi TypeScript di `src/lib/engine/economics.ts` dan disimpan ke `EconomicSnapshot`.
+   - Seluruh angka ekonomi wajib berasal dari fungsi TypeScript di `src/lib/engine/deal-core.ts` dan disimpan ke `EconomicSnapshot`.
 3. **Pertahanan Prompt Injection:**
    - Teks dari dokumen PDF/CSV yang diunggah dan pesan antar-agent diperlakukan sebagai **untrusted data**, dibungkus delimiter yang jelas di prompt, dan divalidasi ketepatan tipenya menggunakan `zod` sebelum masuk database.
 4. **Tool Allowlist & Validation:**
