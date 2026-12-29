@@ -2,11 +2,11 @@
 
 ## What runs
 
-Pull requests targeting `main` and pushes to `main` run the GitHub Actions quality workflow. It installs the lockfile with `npm ci` on Node.js 24, then checks zero-warning ESLint, TypeScript, Prisma schema and client generation, unit tests with coverage, a Next.js production build, and HTTP responses for the homepage, a built static asset, and a 404. A PostgreSQL 16 service validates checked-in migrations and runs a real query. The `reweave_ci` URL guard prevents test commands from targeting another database. The current schema has no models or migrations; CI verifies this state instead of inventing a migration.
+Pull requests targeting `main` and pushes to `main` run the GitHub Actions quality workflow. It installs the lockfile with `npm ci` on Node.js 24, then checks zero-warning ESLint, TypeScript, Prisma schema and client generation, unit tests with coverage, a Next.js production build, and HTTP responses for the homepage, a built static asset, and a 404. A PostgreSQL 16 service validates checked-in migrations and runs a real query. The `reweave_ci` URL guard prevents test commands from targeting another database. The checked-in initial migration creates the 14 product tables.
 
 The separate dependency audit job fails for high or critical findings. CodeQL analyzes JavaScript and TypeScript. Test and audit reports are uploaded as artifacts. Dependabot opens weekly npm and GitHub Actions update PRs. Actions are pinned to commit SHAs, use bounded run times and minimal permissions, and cancel superseded runs.
 
-The current UI is a landing page. There are no business routes or AI gateway calls to test yet. Add real tests as each feature is implemented. Mock Gemini and Groq in automated tests; CI must not call those APIs.
+The current UI is a four-screen synthetic demo backed by browser state. Server business routes are being added, but the UI is not yet wired to PostgreSQL. Gemini and Groq are not called by the current demo. Mock providers in future automated tests; CI must not call those APIs.
 
 ## Make CI mandatory before merge
 

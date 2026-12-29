@@ -1,12 +1,32 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { approveDeal, economics, initialState, matchListing, negotiate, reviseDeal, sampleListing } from "../../src/lib/demo";
+import { approveDeal, cottonPercentage, economics, initialState, matchListing, negotiate, reviseDeal, sampleListing } from "../../src/lib/demo";
 
 test("listing must pass human review before matching", () => {
   const listing = sampleListing("A");
   const requirement = initialState.requirements[0];
   assert.equal(matchListing(listing, requirement).eligible, false);
   assert.equal(matchListing({ ...listing, status: "ACTIVE" }, requirement).eligible, true);
+});
+
+test("paused buyer requirements stop new matching until reactivated", () => {
+  const listing = { ...sampleListing("A"), status: "ACTIVE" as const };
+  const requirement = initialState.requirements[0];
+  assert.equal(matchListing(listing, { ...requirement, status: "PAUSED" }).eligible, false);
+  assert.equal(matchListing(listing, requirement).eligible, true);
+});
+
+test("composition and accepted alternatives apply to hard filters", () => {
+  const listing = { ...sampleListing("A"), status: "ACTIVE" as const };
+  const requirement = initialState.requirements[0];
+  assert.equal(cottonPercentage("60% Cotton / 40% Polyester"), 60);
+  assert.equal(matchListing({ ...listing, material: "Katun" }, requirement).eligible, true);
+  const mismatch = matchListing({ ...listing, composition: "Katun 20% / Polyester 80%" }, requirement);
+  assert.equal(mismatch.eligible, false);
+  assert.match(mismatch.reasons.join(" "), /Komposisi katun/);
+  const unknown = matchListing({ ...listing, composition: "Tidak diketahui" }, requirement);
+  assert.equal(unknown.eligible, true);
+  assert.ok(unknown.gaps.includes("Komposisi katun belum terukur"));
 });
 
 test("successful terms count only after both approvals on the current version", () => {

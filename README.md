@@ -4,7 +4,7 @@
 
 > **Kompetisi:** Tech League 2026 (GDG on Campus IPB University) — Cabang *Software Development*  
 > **Tema:** *"Agentic Era: Human-AI Collaboration in the Digital Economy"*  
-> **Status Repo Saat Ini:** Demo interaktif empat halaman tersedia dengan data sintetis. Database, AI agents, dan isolasi data server-side belum terhubung.
+> **Status Repo Saat Ini:** Demo interaktif empat halaman tersedia dengan data sintetis. Skema PostgreSQL, migrasi, seed, dan route backend tersedia; UI masih menjalankan alur demo browser. Integrasi Gemini/Groq dan autentikasi produksi belum aktif.
 
 ---
 
@@ -31,6 +31,7 @@
 - **Workflow & Spec Management:** OpenSpec CLI (`@fission-ai/openspec` v2.4.2) + Git hooks
 
 Rincian spesifikasi tersimpan di folder [`docs/`](./docs):
+- [`docs/IMPLEMENTATION_STATUS.md`](./docs/IMPLEMENTATION_STATUS.md) — current implementation, remaining PRD work, and verification
 - [`docs/prd.md`](./docs/prd.md) — Product Requirements Document & skenario uji (`AT-01`–`AT-14`)
 - [`docs/architecture.md`](./docs/architecture.md) — Arsitektur sistem, kepemilikan modul 4 anggota, & kontrak API
 - [`docs/schema.md`](./docs/schema.md) — 14 entitas DB, state machines, & paket seed data sintetis
@@ -99,11 +100,11 @@ Aplikasi akan berjalan di `http://localhost:3000`.
 
 The app now has four working screens: Dashboard, Material Requirements, Material Listings, and Deal Room. To try the full synthetic flow, switch to **PT Tekstil Maju Jaya**, open **Material Sisa**, load **Sample A**, confirm the extracted fields, open the match for **CV Furnitur Nusantara**, and run the negotiation. Approve once as the Producer, switch to **CV Furnitur Nusantara**, and approve again. The Dashboard then counts the executed demo deal. Sample B demonstrates a quality failure.
 
-Demo state is stored in the current browser's `localStorage`. PDF/CSV intake uses text extraction and simple field heuristics; negotiation is deterministic simulation with an explicit tool log. The Gemini/Groq agents, PostgreSQL persistence, and server-side tenant isolation remain future integration work. **Do not use this client-side demo with real company data or prices.**
+The four-screen demo stores its state in the current browser's `localStorage`. PDF/CSV intake uses text extraction and field heuristics; negotiation is an explicitly labeled deterministic simulation. A separate PostgreSQL API foundation now includes buyer requirements, producer listings, matching, versioned offers, server-calculated economics, PDF drafts, dual approval, and executed-only analytics. The UI has not yet been connected to that API. Gemini/Groq execution and production authentication remain pending. **Do not use demo switching or browser state with real company data or prices.** A login page is not needed for the synthetic judging demo; a real deployment needs authentication before accepting actual company information.
 
 ## Testing and CI
 
-The current application includes a browser-based synthetic demo and an empty Prisma datasource. Database-backed business features and AI integrations are planned. Use Node.js 24 and install exactly the locked dependencies:
+The application includes a synthetic browser demo plus a 14-model PostgreSQL schema and initial migration. Use Node.js 24 and install exactly the locked dependencies. `db:validate` needs a PostgreSQL-shaped `DATABASE_URL`; a placeholder is sufficient for schema validation, while migration and integration checks need a real PostgreSQL instance:
 
 ```bash
 npm ci
@@ -116,7 +117,7 @@ npm run build
 npm run test:smoke
 ```
 
-GitHub Actions runs these checks on pull requests targeting `main` and pushes to `main`, together with npm audit, CodeQL, and PostgreSQL 16 migration/integration checks. A local integration run requires a dedicated PostgreSQL database named `reweave_ci`, user `reweave_ci`, on localhost port 5432 and a matching `DATABASE_URL`; run `npm run db:migrate:ci` then `npm run test:integration`. The guard refuses other databases. The current schema has no models or migrations, so the integration check verifies connectivity and a real query only.
+GitHub Actions runs these checks on pull requests targeting `main` and pushes to `main`, together with npm audit, CodeQL, and PostgreSQL 16 migration/integration checks. A local integration run requires a dedicated PostgreSQL database named `reweave_ci`, user `reweave_ci`, on localhost port 5432 and a matching `DATABASE_URL`; run `npm run db:migrate:ci` then `npm run test:integration`. The guard refuses other databases. For a development database, set `DATABASE_URL`, run `npx prisma migrate deploy`, then `npm run db:seed`. Use only synthetic data in this environment.
 
 See [CI and merge checks](./docs/CI_AND_PRODUCTION.md) for required branch protection settings. Vercel deployment is managed separately.
 
