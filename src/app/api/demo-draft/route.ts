@@ -17,6 +17,10 @@ export async function POST(request: Request) {
   const d = parsed.data;
   const expected = d.materialValue + d.logistics + d.processing;
   if (Math.abs(d.materialValue - d.quantity * d.unitPrice) > 1 || Math.abs(d.landed - expected) > 1) return Response.json({ error: "Rincian biaya tidak konsisten." }, { status: 400 });
+  return renderDraft(d);
+}
+
+export async function renderDraft(d: z.infer<typeof draftSchema>) {
   const doc = new PDFDocument({ size: "A4", margin: 56 });
   const chunks: Uint8Array[] = [];
   doc.on("data", (chunk: Uint8Array) => chunks.push(chunk));

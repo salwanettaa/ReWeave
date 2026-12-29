@@ -9,7 +9,7 @@ export async function checkProductionServer(baseUrl) {
   assert.equal(home.status, 200, "homepage should respond with HTTP 200");
   assert.match(home.headers.get("content-type") ?? "", /text\/html/);
   const html = await home.text();
-  assert.match(html, /Weaving Industrial Surplus Back Into Value/);
+  assert.match(html, /Selamat datang di/);
 
   const assetPath = html.match(/(?:src|href)="(\/_next\/static\/[^"?]+(?:\?[^\"]*)?)"/)?.[1];
   assert.ok(assetPath, "production homepage should reference a built static asset");
@@ -19,6 +19,10 @@ export async function checkProductionServer(baseUrl) {
 
   const missing = await fetch(new URL("/__ci_missing_page__", baseUrl), { redirect: "manual" });
   assert.equal(missing.status, 404, "unknown route should respond with HTTP 404");
+
+  const demo = await fetch(new URL("/api/demo-context", baseUrl));
+  assert.equal(demo.status, 200, "demo switcher API should respond with HTTP 200");
+  assert.equal((await demo.json()).role, "buyer");
 }
 
 export async function smoke() {

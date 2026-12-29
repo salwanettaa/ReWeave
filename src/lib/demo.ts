@@ -1,3 +1,5 @@
+import { calculateEconomics } from "@/lib/engine/economics";
+
 export type Role = "buyer" | "producer";
 export type ListingStatus = "NEEDS_REVIEW" | "ACTIVE";
 export type DealStatus = "MATCHED" | "PENDING_APPROVAL" | "EXECUTED" | "FAILED" | "REJECTED";
@@ -5,6 +7,7 @@ export type DealStatus = "MATCHED" | "PENDING_APPROVAL" | "EXECUTED" | "FAILED" 
 export type Company = { id: string; name: string; city: string; role: Role; initials: string };
 export type Requirement = {
   id: string; companyId: string; title: string; material: string; composition: string;
+  acceptedAlternatives?: string[]; cottonMinPct?: number; cottonMaxPct?: number;
   minQty: number; maxQty: number; condition: string; city: string; radius: number;
   maxPrice: number; alternativePrice: number; processing: number; status: "ACTIVE" | "PAUSED";
 };
@@ -12,6 +15,7 @@ export type Listing = {
   id: string; title: string; material: string; composition: string; quantity: number;
   condition: string; city: string; askingPrice: number; status: ListingStatus;
   source: string; confidence: number; contamination: string;
+  fieldConfidence?: Partial<Record<"material" | "composition" | "quantity" | "condition" | "city" | "askingPrice", number>>;
 };
 export type AgentEntry = { agent: "Producer Agent" | "Buyer Agent" | "System"; text: string; tool: string; price?: number };
 export type Deal = {
@@ -31,9 +35,9 @@ export const companies: Company[] = [
 export const initialState: DemoState = {
   companyId: "buyer-nusantara",
   requirements: [
-    { id: "REQ-001", companyId: "buyer-nusantara", title: "Kain pelapis sofa & upholstery", material: "Katun-Polyester", composition: "Katun 60% / Polyester 40%", minQty: 300, maxQty: 800, condition: "Baik / minor sort", city: "Bandung", radius: 120, maxPrice: 6500, alternativePrice: 8000, processing: 350, status: "ACTIVE" },
-    { id: "REQ-002", companyId: "buyer-sofa", title: "Kain sofa premium grade A", material: "Katun-Polyester", composition: "Katun 60% / Polyester 40%", minQty: 400, maxQty: 700, condition: "Grade A", city: "Jakarta", radius: 250, maxPrice: 6100, alternativePrice: 8500, processing: 1000, status: "ACTIVE" },
-    { id: "REQ-003", companyId: "buyer-kreasi", title: "Kain isian dan lapisan furnitur", material: "Katun-Polyester", composition: "Katun 60% / Polyester 40%", minQty: 200, maxQty: 600, condition: "Baik / minor sort", city: "Semarang", radius: 500, maxPrice: 5500, alternativePrice: 7200, processing: 500, status: "ACTIVE" },
+    { id: "REQ-001", companyId: "buyer-nusantara", title: "Kain pelapis sofa & upholstery", material: "Katun-Polyester", composition: "Katun 60% / Polyester 40%", acceptedAlternatives: ["Katun"], cottonMinPct: 50, cottonMaxPct: 70, minQty: 300, maxQty: 800, condition: "Baik / minor sort", city: "Bandung", radius: 120, maxPrice: 6500, alternativePrice: 8000, processing: 350, status: "ACTIVE" },
+    { id: "REQ-002", companyId: "buyer-sofa", title: "Kain sofa premium grade A", material: "Katun-Polyester", composition: "Katun 60% / Polyester 40%", acceptedAlternatives: [], cottonMinPct: 55, cottonMaxPct: 65, minQty: 400, maxQty: 700, condition: "Grade A", city: "Jakarta", radius: 250, maxPrice: 6100, alternativePrice: 8500, processing: 1000, status: "ACTIVE" },
+    { id: "REQ-003", companyId: "buyer-kreasi", title: "Kain isian dan lapisan furnitur", material: "Katun-Polyester", composition: "Katun 60% / Polyester 40%", acceptedAlternatives: ["Katun"], cottonMinPct: 40, cottonMaxPct: 80, minQty: 200, maxQty: 600, condition: "Baik / minor sort", city: "Semarang", radius: 500, maxPrice: 5500, alternativePrice: 7200, processing: 500, status: "ACTIVE" },
   ],
   listings: [], deals: [],
 };
@@ -43,11 +47,13 @@ export const sampleListing = (variant: "A" | "B"): Listing => variant === "A" ? 
   composition: "Katun 60% / Polyester 40%", quantity: 500, condition: "Baik / minor sort",
   city: "Cimahi", askingPrice: 5800, status: "NEEDS_REVIEW", source: "Laporan sampel A · data sintetis",
   confidence: 96, contamination: "Tidak dilaporkan",
+  fieldConfidence: { material: 98, composition: 96, quantity: 99, condition: 93, city: 97, askingPrice: 85 },
 } : {
   id: `LST-${Date.now()}`, title: "Potongan kain campuran grade C", material: "Katun-Polyester",
   composition: "Katun 60% / Polyester 40%", quantity: 500, condition: "Grade C",
   city: "Cimahi", askingPrice: 4800, status: "NEEDS_REVIEW", source: "Laporan sampel B · data sintetis",
   confidence: 72, contamination: "Perlu pemeriksaan fisik",
+  fieldConfidence: { material: 88, composition: 74, quantity: 94, condition: 53, city: 86, askingPrice: 62 },
 };
 
 export const rupiah = (value: number) => `Rp${Math.round(value).toLocaleString("id-ID")}`;
@@ -62,26 +68,25 @@ export function logisticsRate(origin: string, destination: string) {
 
 export function economics(listing: Listing, requirement: Requirement, unitPrice: number) {
   const quantity = Math.min(listing.quantity, requirement.maxQty);
-  const material = quantity * unitPrice;
   const route = logisticsRate(listing.city, requirement.city);
-  const logistics = Math.max(75000, quantity * route.rate);
-  const processing = quantity * requirement.processing;
-  const landed = material + logistics + processing;
-  const alternative = quantity * requirement.alternativePrice;
-  return { quantity, material, logistics, processing, landed, alternative, savings: alternative - landed, route };
+  const result = calculateEconomics({ quantityKg: quantity, unitPrice, logisticsRatePerKg: route.rate, logisticsMinCharge: 75000, processingCostPerKg: requirement.processing, comparableAlternativeUnitCost: requirement.alternativePrice });
+  return { quantity, material: result.materialValue, logistics: result.logisticsCost, processing: result.processingCost, landed: result.buyerLandedCost, alternative: result.comparableAlternativeCost ?? 0, savings: result.buyerEstimatedSavings ?? 0, route };
 }
 
 export function matchListing(listing: Listing, requirement: Requirement) {
   const route = logisticsRate(listing.city, requirement.city);
-  const material = listing.material.toLowerCase() === requirement.material.toLowerCase();
+  const normalizedMaterial = listing.material.trim().toLowerCase();
+  const material = [requirement.material, ...(requirement.acceptedAlternatives ?? [])].some((value) => value.trim().toLowerCase() === normalizedMaterial);
+  const cotton = cottonPercentage(listing.composition);
+  const composition = cotton === null || requirement.cottonMinPct === undefined || requirement.cottonMaxPct === undefined || (cotton >= requirement.cottonMinPct && cotton <= requirement.cottonMaxPct);
   const volume = listing.quantity >= requirement.minQty;
   const distance = route.distance <= requirement.radius;
   const active = listing.status === "ACTIVE" && requirement.status === "ACTIVE";
   const quality = listing.condition === "Grade C" ? 8 : requirement.condition === "Grade A" ? 12 : 23;
   const economy = economics(listing, requirement, Math.max(5000, listing.askingPrice - 600));
   const dimensions = {
-    material: material ? 30 : 0,
-    quality,
+    material: material ? (cotton === null ? 23 : 30) : 0,
+    quality: listing.contamination.toLowerCase().includes("perlu") ? Math.min(quality, 12) : quality,
     quantity: volume ? 15 : 0,
     economic: economy.savings > 0 ? 20 : 5,
     logistics: distance ? (route.distance < 100 ? 10 : 6) : 0,
@@ -89,10 +94,19 @@ export function matchListing(listing: Listing, requirement: Requirement) {
   const reasons = [
     !active && "Listing atau kebutuhan belum aktif",
     !material && "Jenis material tidak sesuai",
+    !composition && `Komposisi katun ${cotton}% di luar rentang ${requirement.cottonMinPct}–${requirement.cottonMaxPct}%`,
     !volume && "Volume di bawah kebutuhan minimum",
     !distance && "Di luar radius pengiriman",
   ].filter(Boolean) as string[];
-  return { eligible: reasons.length === 0, score: Object.values(dimensions).reduce((a, b) => a + b, 0), dimensions, reasons, route };
+  const gaps = [cotton === null && "Komposisi katun belum terukur", listing.contamination.toLowerCase().includes("belum") && "Kontaminasi belum diuji", listing.contamination.toLowerCase().includes("perlu") && "Kontaminasi perlu diperiksa"].filter(Boolean) as string[];
+  return { eligible: reasons.length === 0, score: Object.values(dimensions).reduce((a, b) => a + b, 0), dimensions, reasons, gaps, route };
+}
+
+export function cottonPercentage(composition: string): number | null {
+  const afterName = composition.match(/(?:katun|cotton)\s*(\d{1,3})\s*%/i);
+  const beforeName = composition.match(/(\d{1,3})\s*%\s*(?:katun|cotton)/i);
+  const value = Number((afterName ?? beforeName)?.[1]);
+  return Number.isFinite(value) && value >= 0 && value <= 100 && (afterName || beforeName) ? value : null;
 }
 
 export function negotiate(listing: Listing, requirement: Requirement, id: string): Deal {

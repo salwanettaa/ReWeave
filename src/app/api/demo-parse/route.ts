@@ -1,8 +1,7 @@
 import { PDFParse } from "pdf-parse";
+import { extractWasteText } from "@/lib/documents/extract";
 
 export const runtime = "nodejs";
-
-function capture(text: string, pattern: RegExp) { return text.match(pattern)?.[1]?.trim() ?? ""; }
 
 export async function POST(request: Request) {
   const form = await request.formData();
@@ -18,16 +17,5 @@ export async function POST(request: Request) {
     } else text = await file.text();
   } catch { return Response.json({ error: "Dokumen tidak terbaca. Gunakan input manual." }, { status: 422 }); }
   if (!text.trim()) return Response.json({ error: "Dokumen kosong atau tidak memiliki teks. Gunakan input manual." }, { status: 422 });
-  const quantity = Number(capture(text, /(?:quantity|kuantitas|berat|jumlah|volume)\s*[:;,]\s*([\d.,]+)/i).replace(/[^\d]/g, ""));
-  const city = capture(text, /(?:city|kota|lokasi|origin|asal)\s*[:;,]\s*([A-Za-z ]+)/i) || "";
-  const material = capture(text, /(?:material|jenis kain|jenis material)\s*[:;,]\s*([^\n;,]+)/i) || "";
-  const composition = capture(text, /(?:composition|komposisi)\s*[:;,]\s*([^\n;,]+)/i) || "Belum diketahui";
-  const condition = capture(text, /(?:condition|kondisi)\s*[:;,]\s*([^\n;,]+)/i) || "";
-  const askingPrice = Number(capture(text, /(?:asking price|harga awal|harga minimum|harga)\s*[:;,]\s*(?:Rp\s*)?([\d.,]+)/i).replace(/[^\d]/g, "")) || 0;
-  const fields = [quantity > 0, Boolean(city), Boolean(material), Boolean(condition)];
-  const confidence = Math.round(fields.filter(Boolean).length / fields.length * 100);
-  return Response.json({ listing: {
-    title: material || "Material dari dokumen", material, composition, quantity: quantity || 0,
-    condition, city, askingPrice, contamination: "Belum diuji", confidence,
-  } });
+  return Response.json({ listing: extractWasteText(text, /\.pdf$/i.test(file.name) ? "pdf" : "csv") });
 }

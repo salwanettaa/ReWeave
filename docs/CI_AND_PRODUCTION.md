@@ -6,7 +6,7 @@ Pull requests targeting `main` and pushes to `main` run the GitHub Actions quali
 
 The separate dependency audit job fails for critical findings and uploads the full npm audit report, including high findings, as an artifact. CodeQL analyzes JavaScript and TypeScript. Test and audit reports are uploaded as artifacts. Dependabot checks npm and GitHub Actions monthly, grouping npm minor and patch updates. Actions are pinned to commit SHAs, use bounded run times and minimal permissions, and cancel superseded runs.
 
-The current UI is a landing page. There are no business routes or AI gateway calls to test yet. Add real tests as each feature is implemented. Mock Gemini and Groq in automated tests; CI must not call those APIs.
+The current UI is a four-screen synthetic demo backed by browser state. Server business routes are being added, but the UI is not yet wired to PostgreSQL. Gemini and Groq are not called by the current demo. Mock providers in future automated tests; CI must not call those APIs.
 
 ## Make CI mandatory before merge
 

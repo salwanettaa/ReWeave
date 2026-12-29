@@ -1,0 +1,21 @@
+import type { NextRequest } from "next/server";
+import { z } from "zod";
+import { databaseAvailable, db } from "@/lib/server/db";
+import { activeDemoAccount } from "@/lib/server/demo-context";
+import { prepareTerms } from "@/lib/server/deal-terms";
+
+export const runtime = "nodejs";
+const offerInput = z.object({ unitPrice: z.number().int().positive(), termsVersion: z.number().int().nonnegative(), rationale: z.string().trim().min(3).max(500) });
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  if (!databaseAvailable()) return Response.json({ error: "Database belum dikonfigurasi." }, { status: 503 });
+  const parsed = offerInput.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return Response.json({ error: "Penawaran tidak valid." }, { status: 400 });
+  const account = activeDemoAccount(request);
+  const deal = await db.dealRoom.findUnique({ where: { id: (await params).id }, include: { listing: true, requirement: true } });
+  if (!deal || (account.companyId !== deal.buyerCompanyId && account.companyId !== deal.producerCompanyId)) return Response.json({ error: "Deal tidak ditemukan." }, { status: 404 });
+  if (deal.currentTermsVersion !== parsed.data.termsVersion) return Response.json({ error: "Versi syarat sudah berubah." }, { status: 409 });
+  if (["EXECUTED", "REJECTED", "CANCELLED", "FAILED", "EXPIRED"].includes(deal.status)) return Response.json({ error: "Deal sudah ditutup." }, { status: 409 });
+  const result = await prepareTerms(deal, deal.listing, deal.requirement, parsed.data.unitPrice, "HUMAN_OVERRIDE", parsed.data.rationale);
+  if ("error" in result) return Response.json(result, { status: 409 });
+  return Response.json(result);
+}
