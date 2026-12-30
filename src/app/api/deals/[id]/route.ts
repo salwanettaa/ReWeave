@@ -1,3 +1,4 @@
+import { costView } from "@/lib/server/cost-view";
 import type { NextRequest } from "next/server";
 import { databaseAvailable } from "@/lib/server/db";
 import { getPartyDeal } from "@/lib/server/deal-access";
@@ -30,5 +31,5 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const requirement = account.role === "buyer"
     ? deal.requirement
     : omitKeys(deal.requirement, ["maxPricePrivate", "comparableAlternativeUnitCost"]);
-  return Response.json({ deal: { ...deal, listing, requirement, economicSnapshots, toolLogs } }, { headers });
+  return Response.json({ deal: { ...deal, costReview: deal.costReview ? costView(deal.costReview, 0, account.role) : undefined, listing, requirement, economicSnapshots, toolLogs } }, { headers });
 }

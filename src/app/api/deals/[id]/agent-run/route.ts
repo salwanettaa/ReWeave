@@ -1,3 +1,4 @@
+import { costView } from "@/lib/server/cost-view";
 import type { NextRequest } from "next/server";
 import { databaseAvailable, db } from "@/lib/server/db";
 import { activeDemoAccount } from "@/lib/server/demo-context";
@@ -19,18 +20,24 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const advisor = createAdvisor({ gemini: process.env.GEMINI_API_KEY, groq: process.env.GROQ_API_KEY });
   const run = await negotiate(deal, tariff, advisor);
   const { trace, status, provider } = run;
-  if (run.status === "NEEDS_HUMAN") {
+  if (run.status !== "PENDING_APPROVAL") {
+    const costs = "economics" in run ? run.economics : undefined;
+
     const saved = await db.$transaction(async tx => {
       const changed = await tx.dealRoom.updateMany({
         where: { id: deal.id, status: "MATCHED", currentTermsVersion: 0 },
         data: { status, closeReason: run.reason, roundCount: trace.rounds },
       });
       if (!changed.count) return false;
+      if (costs) {
+        const { quantityKg, ...amounts } = costs;
+        await tx.costReview.create({ data: { dealId: deal.id, quantity: quantityKg, ...amounts } });
+      }
       await persistTrace(tx, trace);
       return true;
     });
     if (!saved) return Response.json({ error: "Deal sudah berubah." }, { status: 409 });
-    return Response.json({ status, reason: run.reason, provider });
+    return Response.json({ status, reason: run.reason, provider, costReview: costs && costView({ ...costs, quantity: costs.quantityKg }, 0, account.role) });
   }
   const result = await prepareTerms(deal, deal.listing, deal.requirement, run.unitPrice, run.proposer,
     "Hasil negosiasi agen dengan inspeksi dan persetujuan kedua pihak.", trace);

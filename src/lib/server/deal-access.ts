@@ -16,10 +16,11 @@ export async function getPartyDeal(request: NextRequest, id: string) {
     listing: { select: { id: true, title: true, materialType: true, quantity: true, originCity: true, condition: true, contamination: true, askingPricePrivate: true, initialOfferPrice: true, preparationCost: true, disposalCostSaved: true } },
     requirement: { select: { id: true, title: true, destinationCity: true, minQty: true, maxQty: true, maxPricePrivate: true, processingCostPerKg: true, comparableAlternativeUnitCost: true } },
     producerCompany: { select: { name: true } }, buyerCompany: { select: { name: true } },
-    offerVersions: { orderBy: { version: "asc" } }, agentMessages: { orderBy: { createdAt: "asc" } },
+    offerVersions: { orderBy: { version: "asc" } }, agentMessages: { orderBy: [{ createdAt: "asc" }, { roundNumber: "asc" }] },
     toolLogs: { orderBy: { createdAt: "asc" } }, economicSnapshots: { orderBy: { termsVersion: "asc" } },
     approvals: { orderBy: { createdAt: "asc" }, select: { companyId: true, decision: true, termsVersion: true, createdAt: true } },
-    agreementDrafts: { orderBy: { termsVersion: "asc" } },
+    costReview: true,
+    agreementDrafts: { omit: { pdfBytes: true }, orderBy: { termsVersion: "asc" } },
   } });
   return { account, deal };
 }

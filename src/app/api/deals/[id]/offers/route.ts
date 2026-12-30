@@ -1,3 +1,4 @@
+import { costView } from "@/lib/server/cost-view";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { databaseAvailable, db } from "@/lib/server/db";
@@ -19,7 +20,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (deal.currentTermsVersion !== parsed.data.termsVersion) return Response.json({ error: "Versi syarat sudah berubah." }, { status: 409 });
   if (["EXECUTED", "REJECTED", "CANCELLED", "FAILED", "EXPIRED"].includes(deal.status)) return Response.json({ error: "Deal sudah ditutup." }, { status: 409 });
   const result = await prepareTerms(deal, deal.listing, deal.requirement, parsed.data.unitPrice, "HUMAN_OVERRIDE", parsed.data.rationale);
-  if ("error" in result) return Response.json(result, { status: 409 });
+  if ("error" in result) {
+    const costReview = result.review && costView({ ...result.review, quantity: result.review.quantityKg },
+      deal.currentTermsVersion, account.role);
+    return Response.json({ error: result.error, costReview }, { status: 409 });
+  }
   const economics = account.role === "buyer"
     ? omitKeys(result.economics, ["producerNetBenefit"])
     : omitKeys(result.economics, ["comparableAlternativeCost", "buyerEstimatedSavings"]);

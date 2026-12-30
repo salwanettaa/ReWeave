@@ -25,7 +25,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       FOR UPDATE
     `;
     if (!locked.length) return { error: "Deal tidak ditemukan.", status: 404 as const };
-    const deal = await tx.dealRoom.findUnique({ where: { id }, include: { agreementDrafts: { where: { termsVersion: parsed.data.termsVersion } }, economicSnapshots: { where: { termsVersion: parsed.data.termsVersion } } } });
+    const deal = await tx.dealRoom.findUnique({ where: { id }, include: { agreementDrafts: { select: { id: true }, where: { termsVersion: parsed.data.termsVersion } }, economicSnapshots: { where: { termsVersion: parsed.data.termsVersion } } } });
     if (!deal || (account.companyId !== deal.producerCompanyId && account.companyId !== deal.buyerCompanyId)) return { error: "Deal tidak ditemukan.", status: 404 as const };
     if (deal.currentTermsVersion !== parsed.data.termsVersion) return { error: "Versi syarat sudah berubah.", status: 409 as const };
     if (deal.status !== "PENDING_APPROVAL") return { error: "Deal tidak menunggu approval.", status: 409 as const };

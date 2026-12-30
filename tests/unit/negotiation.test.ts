@@ -33,9 +33,9 @@ test("AT-04/06/12: stop on quality, quantity, costs, limits and missing tariff",
     { ...deal, requirement: { ...deal.requirement, maxPricePrivate: 3000 } },
   ]) {
     const result = await negotiate(input, tariff, offline);
-    assert.equal(result.status, "NEEDS_HUMAN");
+    assert.equal(result.status, input.listing.contamination === "Belum diuji" ? "NEEDS_INFORMATION" : "NEEDS_HUMAN");
     assert.ok(result.trace.rounds <= input.maxRounds);
-    safe(result);
+    safe(result.trace);
   }
   assert.equal((await negotiate(deal, null, offline)).status, "NEEDS_HUMAN");
   assert.equal((await negotiate(deal, { ...tariff, ratePerKg: 9000 }, offline)).status, "NEEDS_HUMAN");
@@ -68,6 +68,25 @@ test("AT-13: untrusted provider calls, failures and text cannot override policy 
   assert.equal(count, 3);
   assert.equal(result.provider, "deterministic-demo");
   assert.ok(result.trace.logs.some(log => log.llmProvider === "groq"));
+  assert.equal(result.status, "PENDING_APPROVAL");
+  assert.equal(result.unitPrice, 5220);
+  safe(result);
+});
+
+test("Groq handles all rounds after Gemini rate limiting without sending private thresholds", async () => {
+  const actions = ["submit_offer", "submit_counter_offer", "accept_offer"];
+  let attempts = 0;
+  const advisor = createAdvisor({ gemini: "secret", groq: "secret" }, async (url, init) => {
+    attempts++;
+    safe(init?.body);
+    if (String(url).includes("googleapis")) return new Response(null, { status: 429 });
+    return Response.json({ choices: [{ message: { tool_calls: [{ function: {
+      name: actions.shift(), arguments: "{}",
+    } }] } }] });
+  });
+  const result = await negotiate(deal, tariff, advisor);
+  assert.equal(attempts, 4);
+  assert.equal(result.provider, "groq");
   assert.equal(result.status, "PENDING_APPROVAL");
   assert.equal(result.unitPrice, 5220);
   safe(result);

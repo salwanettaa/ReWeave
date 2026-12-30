@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { POST as createDeal } from "../../src/app/api/deals/route";
+import { GET as contract } from "../../src/app/api/deals/[id]/contract/route";
 import test from "node:test";
 import { NextRequest } from "next/server";
 import { POST as parse } from "../../src/app/api/demo-parse/route";
@@ -228,7 +231,17 @@ test("AT-08/09/10: concurrent approvals serialize per deal and version", async t
       assert.match((await duplicates.find(r => r.status === 409)!.json()).error, /sudah memutuskan/);
       assert.equal(await db.approval.count({ where: { dealId: id } }), 1);
       assert.deepEqual(await metrics(), before);
-      assert.equal((await revise(1)).status, 200);
+      const revised = await revise(1);
+      assert.equal(revised.status, 200);
+      assert.equal((await revised.json()).version, 2);
+      const old = new NextRequest("http://localhost/?version=1", { headers: { cookie: demoCookie + "=" + buyer } });
+      assert.equal((await contract(old, room)).status, 404);
+      const { deal } = await (await detail(request(buyer), room)).json();
+      assert.equal(deal.currentTermsVersion, 2);
+      assert.equal(deal.agreementDrafts[1].termsVersion, 2);
+      const pdf = await contract(request(buyer), room);
+      assert.equal(createHash("sha256").update(new Uint8Array(await pdf.arrayBuffer())).digest("hex"),
+        deal.agreementDrafts[1].pdfSha256);
       const stale = await sign(buyer);
       assert.equal(stale.status, 409);
       assert.match((await stale.json()).error, /Versi syarat/);
@@ -264,4 +277,118 @@ test("AT-08/09/10: concurrent approvals serialize per deal and version", async t
   assert.equal(after.materialDivertedKg - before.materialDivertedKg, 30 * 500);
   assert.equal(after.buyerEstimatedSavings - before.buyerEstimatedSavings, 30 * 500 * (8000 - 5300 - 250 - 350));
   assert.equal(results.get("200 EXECUTED + 200 PENDING_APPROVAL / EXECUTED / EXECUTED / 2"), 30);
+});
+
+test("AT-04/06/07: inspection, private reviews and durable versioned evidence", async t => {
+  assert.equal(process.env.DATABASE_URL, "postgresql://reweave_ci@127.0.0.1:55671/reweave_ci?schema=public");
+  t.after(() => db.$disconnect());
+  t.mock.method(globalThis, "fetch", async () => { throw Error("offline"); });
+  const outsider = "buyer-sofa";
+  const sha = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
+  const reload = async (id: string, account: string) => {
+    const { state } = await (await workspace(request(account))).json();
+    return state.deals.find((row: { id: string }) => row.id === id);
+  };
+  async function open(condition: "NEEDS_SORTING" | "GRADE_B_MINOR_DEFECT", destination = buyer) {
+    const listing = await db.wasteListing.create({ data: {
+      producerCompanyId: demoAccounts[producer].companyId, status: "NEEDS_REVIEW", title: "Test evidence",
+      materialType: "Katun-Polyester", composition: "Katun 60%", primaryFiberPct: 60, quantity: 500,
+      condition, dimensionsForm: "Potongan", contamination: "Bersih", originCity: "Cimahi",
+      askingPricePrivate: 5143, initialOfferPrice: destination === buyer ? 6000 : 7000,
+      availabilityDate: new Date("2099-01-01"),
+    } });
+    assert.equal((await confirm(request(), params(listing.id))).status, 200);
+    assert.equal((await discover(request(), params(listing.id))).status, 200);
+    const rejected = await db.matchCandidate.findFirstOrThrow({ where: {
+      listingId: listing.id, requirementId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    } });
+    assert.equal(rejected.hardFilterPassed, false);
+    assert.match(JSON.stringify(rejected.filterReasons), /Grade A/);
+    const response = await createDeal(request(producer, { listingId: listing.id, requirementId:
+      destination === buyer ? "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" : "cccccccc-cccc-4ccc-8ccc-cccccccccccc" }));
+    assert.equal(response.status, 201);
+    const { deal } = await response.json();
+    assert.equal(deal.status, "MATCHED");
+    const result = await (await run(request(destination), params(deal.id))).json();
+    return { id: deal.id as string, result };
+  }
+
+  const inspection = await open("NEEDS_SORTING");
+  assert.equal(inspection.result.status, "NEEDS_INFORMATION");
+  assert.match(inspection.result.reason, /inspeksi/);
+  const saved = await db.dealRoom.findUniqueOrThrow({ where: { id: inspection.id } });
+  assert.equal(saved.status, "NEEDS_INFORMATION");
+  assert.equal(saved.closeReason, inspection.result.reason);
+  assert.equal(saved.currentTermsVersion, 0);
+  for (const account of [producer, buyer]) {
+    const room = await reload(inspection.id, account);
+    assert.equal(room.status, saved.status);
+    assert.equal(room.reason, saved.closeReason);
+    assert.equal(room.entries[0].agent, "Buyer Agent");
+    assert.equal(room.entries[0].tool, "request_inspection");
+    assert.deepEqual(room.agreementDrafts, []);
+    assert.equal(room.economic, undefined);
+  }
+
+  const loss = await open("GRADE_B_MINOR_DEFECT", "buyer-kreasi");
+  assert.equal(loss.result.status, "NEEDS_HUMAN");
+  const attempt = (account: string, termsVersion = 0) => offer(request(account,
+    { termsVersion, unitPrice: 5300, rationale: "Review" }), params(loss.id));
+  for (const account of [producer, "buyer-kreasi"]) {
+    const failed = await attempt(account);
+    assert.equal(failed.status, 409);
+    const { costReview } = await failed.json();
+    assert.deepEqual(costReview, {
+      termsVersion: 0, quantity: 500, unitPrice: 5300, material: 2650000, logistics: 900000,
+      processing: 250000, landed: 3800000,
+      ...(account === producer ? { producerNetBenefit: 2650000 } : { alternative: 3600000, savings: -200000 }),
+    });
+    const room = await reload(loss.id, account);
+    const { deal } = await (await detail(request(account), params(loss.id))).json();
+    assert.deepEqual(deal.costReview, room.economic);
+    assert.equal(room.economic.unitPrice, 7000);
+    assert.equal(room.economic.landed, 4650000);
+    assert.equal(room.economic.savings, account === producer ? undefined : -1050000);
+    assert.equal(room.economic.producerNetBenefit, account === producer ? 3500000 : undefined);
+    assert.equal(deal.currentTermsVersion, 0);
+    assert.deepEqual(deal.economicSnapshots, []);
+    assert.deepEqual(deal.offerVersions, []);
+  }
+  for (const [response, code] of [[await attempt(outsider), 404], [await attempt(producer, 1), 409]] as const) {
+    assert.equal(response.status, code);
+    assert.deepEqual(Object.keys(await response.json()), ["error"]);
+  }
+
+  const { id, result } = await open("GRADE_B_MINOR_DEFECT");
+  assert.equal(result.status, "PENDING_APPROVAL");
+  assert.equal(result.termsVersion, 1);
+  const ctx = params(id);
+  const stored = await db.agreementDraft.findFirstOrThrow({ where: { dealId: id, termsVersion: 1 } });
+  assert.ok(stored.pdfBytes);
+  assert.equal(Buffer.from(stored.pdfBytes).subarray(0, 5).toString(), "%PDF-");
+  assert.equal(sha(stored.pdfBytes), stored.pdfSha256);
+  t.diagnostic(JSON.stringify({ id, sha256: stored.pdfSha256 }));
+  await db.$disconnect();
+  assert.equal((await contract(request(outsider), ctx)).status, 404);
+  assert.equal((await detail(request(outsider), ctx)).status, 404);
+  assert.equal(await reload(id, outsider), undefined);
+  for (const account of [buyer, producer]) {
+    const room = await reload(id, account);
+    assert.equal(room.status, "PENDING_APPROVAL");
+    assert.equal(room.entries.at(-1).status, "AGREED");
+    assert.equal(room.entries.at(-1).termsVersion, 1);
+    assert.equal(room.entries.at(-1).price, 5400);
+    assert.equal(room.economic.termsVersion, 1);
+    assert.equal(room.economic.landed, 3000000);
+    assert.equal(room.agreementDrafts[0].pdfSha256, stored.pdfSha256);
+    const { deal } = await (await detail(request(account), ctx)).json();
+    assert.equal(deal.economicSnapshots[0].termsVersion, 1);
+    assert.equal(deal.agreementDrafts[0].termsVersion, 1);
+    assert.doesNotMatch(JSON.stringify([room, deal]), /pdfBytes/);
+    assert.doesNotMatch(JSON.stringify([room, deal]), account === buyer
+      ? /askingPricePrivate|producerNetBenefit/ : /maxPricePrivate|buyerEstimatedSavings|comparableAlternativeCost/);
+    const pdf = await contract(request(account), ctx);
+    assert.match(pdf.headers.get("cache-control") ?? "", /no-store/);
+    assert.equal(sha(new Uint8Array(await pdf.arrayBuffer())), stored.pdfSha256);
+  }
 });

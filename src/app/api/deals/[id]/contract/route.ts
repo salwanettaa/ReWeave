@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
-import { databaseAvailable } from "@/lib/server/db";
+import { databaseAvailable, db } from "@/lib/server/db";
 import { getPartyDeal } from "@/lib/server/deal-access";
-import { renderDraft } from "@/app/api/demo-draft/route";
+import { downloadPdf, generatePdf } from "@/lib/server/draft";
 
 export const runtime = "nodejs";
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -12,5 +12,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const snapshot = deal.economicSnapshots.find((item) => item.termsVersion === requested);
   const draft = deal.agreementDrafts.find((item) => item.termsVersion === requested);
   if (!snapshot || !draft || draft.status === "VOID") return Response.json({ error: "Draft versi ini tidak ditemukan." }, { status: 404 });
-  return renderDraft({ dealId: deal.id, termsVersion: requested, producer: deal.producerCompany.name, buyer: deal.buyerCompany.name, material: deal.listing.title, quantity: snapshot.quantity, unitPrice: snapshot.unitPrice, materialValue: snapshot.materialValue, logistics: snapshot.logisticsCost, processing: snapshot.processingCost, landed: snapshot.buyerLandedCost, cityFrom: deal.listing.originCity, cityTo: deal.requirement.destinationCity });
+  const stored = await db.agreementDraft.findFirst({
+    where: { id: draft.id, status: { not: "VOID" } }, select: { pdfBytes: true },
+  });
+  if (!stored) return Response.json({ error: "Draft tidak tersedia." }, { status: 404 });
+  // Older drafts predate binary storage and have no persisted hash.
+  const bytes = stored.pdfBytes ?? await generatePdf({ dealId: deal.id, termsVersion: requested, producer: deal.producerCompany.name, buyer: deal.buyerCompany.name, material: deal.listing.title, quantity: snapshot.quantity, unitPrice: snapshot.unitPrice, materialValue: snapshot.materialValue, logistics: snapshot.logisticsCost, processing: snapshot.processingCost, landed: snapshot.buyerLandedCost, cityFrom: deal.listing.originCity, cityTo: deal.requirement.destinationCity });
+  return downloadPdf(bytes, deal.id, requested);
 }

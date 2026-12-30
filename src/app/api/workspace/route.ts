@@ -1,5 +1,7 @@
+import { costView } from "@/lib/server/cost-view";
 import type { NextRequest } from "next/server";
-import type { AgentEntry, Deal, Listing, Requirement } from "@/lib/demo";
+import type { AgreementDraft, CostReview } from "@/generated/prisma/client";
+import type { AgentEntry, Listing, Requirement } from "@/lib/demo";
 import { db, databaseAvailable } from "@/lib/server/db";
 import { demoAccounts } from "@/lib/server/demo-context";
 import { dealPartyWhere } from "@/lib/server/deal-access";
@@ -77,7 +79,9 @@ function mapDeal(row: {
   currentTermsVersion: number; closeReason: string | null;
   listing: Parameters<typeof mapListing>[0]; requirement: Parameters<typeof mapRequirement>[0];
   offerVersions: Array<{ version: number; unitPrice: number }>;
-  agentMessages: Array<{ agentRole: string; message: string; requestedAction: string; structuredOffer: unknown }>;
+  agreementDrafts: Array<Omit<AgreementDraft, "pdfBytes">>;
+  costReview: CostReview | null;
+  agentMessages: Array<{ status: string; agentRole: string; message: string; requestedAction: string; structuredOffer: unknown }>;
   approvals: Array<{ companyId: string; termsVersion: number; decision: string }>;
   economicSnapshots: Array<{
     termsVersion: number; quantity: number; unitPrice: number; materialValue: number;
@@ -85,10 +89,10 @@ function mapDeal(row: {
     comparableAlternativeCost: number | null; buyerEstimatedSavings: number | null;
     producerNetBenefit: number;
   }>;
-}, role: "buyer" | "producer"): { deal: Omit<Deal, "status"> & { status: Deal["status"] | "NEEDS_HUMAN" }; listing: Listing; requirement: Requirement } {
+}, role: "buyer" | "producer") {
   const listing = mapListing(row.listing, role === "producer");
   const requirement = mapRequirement(row.requirement, role === "buyer");
-  const status = row.status === "NEEDS_HUMAN" ? "NEEDS_HUMAN" : row.status === "EXECUTED" ? "EXECUTED"
+  const status = row.status === "NEEDS_INFORMATION" ? "NEEDS_INFORMATION" : row.status === "NEEDS_HUMAN" ? "NEEDS_HUMAN" : row.status === "EXECUTED" ? "EXECUTED"
     : row.status === "REJECTED" ? "REJECTED"
       : ["FAILED", "NO_MATCH", "CANCELLED", "EXPIRED"].includes(row.status) ? "FAILED"
         : row.status === "PENDING_APPROVAL" ? "PENDING_APPROVAL" : "MATCHED";
@@ -102,17 +106,12 @@ function mapDeal(row: {
       : undefined;
     const agent: AgentEntry["agent"] = message.agentRole === "BUYER_AGENT" ? "Buyer Agent"
       : message.agentRole === "PRODUCER_AGENT" ? "Producer Agent" : "System";
-    return { agent, text: message.message, tool: message.requestedAction, ...(typeof offer?.unitPrice === "number" ? { price: offer.unitPrice } : {}) };
+    return { agent, status: message.status,
+      ...(typeof offer?.termsVersion === "number" ? { termsVersion: offer.termsVersion } : {}),
+      text: message.message, tool: message.requestedAction, ...(typeof offer?.unitPrice === "number" ? { price: offer.unitPrice } : {}) };
   });
-  const economic = snapshot ? {
-    quantity: snapshot.quantity,
-    unitPrice: snapshot.unitPrice,
-    material: snapshot.materialValue,
-    logistics: snapshot.logisticsCost,
-    processing: snapshot.processingCost,
-    landed: snapshot.buyerLandedCost,
-    ...(role === "buyer" ? { alternative: snapshot.comparableAlternativeCost, savings: snapshot.buyerEstimatedSavings } : { producerNetBenefit: snapshot.producerNetBenefit }),
-  } : undefined;
+  const economic = snapshot ? costView(snapshot, snapshot.termsVersion, role)
+    : row.costReview ? costView(row.costReview, 0, role) : undefined;
   return {
     listing,
     requirement,
@@ -125,7 +124,7 @@ function mapDeal(row: {
       ...(latestOffer ? { agreedPrice: latestOffer.unitPrice } : {}),
       approvedProducer: approved(demoAccounts["producer-maju"].companyId),
       approvedBuyer: approved(demoAccounts["buyer-nusantara"].companyId) || approved(demoAccounts["buyer-sofa"].companyId) || approved(demoAccounts["buyer-kreasi"].companyId),
-      entries,
+      entries, agreementDrafts: row.agreementDrafts,
       ...(row.closeReason ? { reason: row.closeReason } : {}),
       ...(economic ? { economic } : {}),
     },
@@ -148,7 +147,9 @@ export async function GET(request: NextRequest) {
         listing: { include: { documents: { select: { fileName: true, fieldConfidence: true } } } },
         requirement: true,
         offerVersions: { orderBy: { version: "asc" }, select: { version: true, unitPrice: true } },
-        agentMessages: { orderBy: { createdAt: "asc" }, select: { agentRole: true, message: true, requestedAction: true, structuredOffer: true } },
+        costReview: true,
+        agreementDrafts: { omit: { pdfBytes: true }, orderBy: { termsVersion: "asc" } },
+        agentMessages: { orderBy: [{ createdAt: "asc" }, { roundNumber: "asc" }], select: { status: true, agentRole: true, message: true, requestedAction: true, structuredOffer: true } },
         approvals: { select: { companyId: true, termsVersion: true, decision: true } },
         economicSnapshots: { orderBy: { termsVersion: "asc" } },
       },

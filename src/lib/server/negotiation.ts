@@ -25,8 +25,12 @@ export async function negotiate(deal: Deal, tariff: Pick<LogisticsTariff, "rateP
   if (!tariff) return review("Tarif logistik belum tersedia.");
   if (quantity < buyer.minQty) return review("Kuantitas belum memenuhi kebutuhan.");
   if (seller.condition === "NEEDS_SORTING" || /belum/i.test(seller.contamination) ||
-      (buyer.acceptableCondition === "GRADE_A_NEW_OFFCUT" && seller.condition !== buyer.acceptableCondition))
-    return review("Perlu inspeksi kualitas dan kontaminasi.");
+      (buyer.acceptableCondition === "GRADE_A_NEW_OFFCUT" && seller.condition !== buyer.acceptableCondition)) {
+    const reason = "Perlu inspeksi kualitas dan kontaminasi.";
+    trace.messages.push({ dealId, roundNumber: trace.rounds, agentRole: "BUYER_AGENT", message: reason,
+      requestedAction: "request_inspection", status: "NEEDS_INFORMATION" });
+    return { trace, provider, reason, status: "NEEDS_INFORMATION" } as const;
+  }
   const quote = (price: number) => calculateEconomics({
     quantityKg: quantity, unitPrice: price, logisticsRatePerKg: tariff.ratePerKg, logisticsMinCharge: tariff.minCharge,
     processingCostPerKg: buyer.processingCostPerKg, comparableAlternativeUnitCost: buyer.comparableAlternativeUnitCost,
@@ -53,7 +57,10 @@ export async function negotiate(deal: Deal, tariff: Pick<LogisticsTariff, "rateP
       counter = [90, 85, 80, 75].map(pct => Math.floor(unitPrice * pct / 100)).find(viable) ?? 0;
       if (counter) actions.push("submit_counter_offer");
       if (viable(unitPrice)) actions.push("accept_offer");
-      if (!actions.length) return review("Biaya termasuk ongkir dan proses perlu ditinjau. Total awal Rp " + economics.buyerLandedCost + ".");
+      if (!actions.length) return {
+        ...review("Biaya termasuk ongkir dan proses perlu ditinjau. Total awal Rp " + economics.buyerLandedCost + "."),
+        economics,
+      };
     } else {
       const ok = unitPrice >= seller.askingPricePrivate && economics.producerNetBenefit >= 0;
       log("calculate_producer_benefit", { viable: ok }, ok);

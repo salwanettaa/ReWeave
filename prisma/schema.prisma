@@ -268,6 +268,7 @@ model DealRoom {
   economicSnapshots EconomicSnapshot[]
   approvals        Approval[]
   agreementDrafts  AgreementDraft[]
+  costReview       CostReview?
 
   @@index([buyerCompanyId, status, updatedAt])
   @@index([producerCompanyId, status, updatedAt])
@@ -374,7 +375,24 @@ model Approval {
   @@map("Approval")
 }
 
+// Initial public offer awaiting adjustment, never an accepted terms version.
+model CostReview {
+  dealId String @id @map("deal_id") @db.Uuid
+  deal DealRoom @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  quantity                   Float
+  unitPrice                  Int      @map("unit_price")
+  materialValue              Int      @map("material_value")
+  logisticsCost              Int      @map("logistics_cost")
+  processingCost             Int      @map("processing_cost")
+  buyerLandedCost            Int      @map("buyer_landed_cost")
+  comparableAlternativeCost  Int?     @map("comparable_alternative_cost")
+  buyerEstimatedSavings      Int?     @map("buyer_estimated_savings")
+  producerNetBenefit         Int      @map("producer_net_benefit")
+}
+
 model AgreementDraft {
+  pdfBytes          Bytes?      @map("pdf_bytes")
+  pdfSha256         String?     @map("pdf_sha256")
   id                String      @id @default(uuid()) @map("agreement_id") @db.Uuid
   dealId            String      @map("deal_id") @db.Uuid
   termsVersion      Int         @map("terms_version")
