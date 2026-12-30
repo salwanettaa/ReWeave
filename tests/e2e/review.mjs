@@ -240,6 +240,56 @@ try {
   await approve();
   await text("Kedua pihak menyetujui versi 2");
   await dashboard("500 kg");
+  // Keep a reload pending across a switch, then release the old buyer's executed deal.
+  const pendingReload = Promise.withResolvers();
+  await page.route(
+    "**/api/workspace",
+    (route) => {
+      pendingReload.resolve(route);
+    },
+    { times: 1 },
+  );
+  page.once("dialog", (dialog) => dialog.accept());
+  await click("Reset atau muat ulang data");
+  const oldReload = await pendingReload.promise;
+  const nextWorkspace = Promise.withResolvers();
+  await page.route(
+    "**/api/workspace",
+    (route) => {
+      nextWorkspace.resolve(route);
+    },
+    { times: 1 },
+  );
+  await page.locator(".account-button").click();
+  await page.locator(".account-menu").getByText("PT Sofa Nyaman Abadi").click();
+  const switched = await nextWorkspace.promise;
+  await text("Memuat workspace");
+  assert.equal(await page.locator(".stat-label").count(), 0);
+  await switched.fulfill({
+    json: { state: { companyId: "buyer-sofa", deals: [], listings: [], requirements: [] } },
+  });
+  await page.locator(".account-button").getByText("PT Sofa Nyaman Abadi").waitFor();
+  const finished = page.waitForEvent("requestfinished", (request) =>
+    request.url().endsWith("/api/workspace"),
+  );
+  await oldReload.fulfill({ json: { state } });
+  await finished;
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  assert.equal(await page.locator('.stat-label:has-text("Material dialihkan") + strong').innerText(), "0 kg");
+  await page.route(
+    "**/api/workspace",
+    (route) => route.fulfill({ status: 500, json: { error: "Gagal beralih" } }),
+    { times: 1 },
+  );
+  await page.locator(".account-button").click();
+  await page.locator(".account-menu").getByText("PT Tekstil Maju Jaya").click();
+  await text("Gagal beralih");
+  assert.equal(await page.locator(".stat-label").count(), 0);
+  console.log(
+    "Mocked workspace: dashboard cleared during switch, late response ignored, failed switch closed",
+  );
   Object.assign(deal, {
     status: "MATCHED",
     termsVersion: 0,

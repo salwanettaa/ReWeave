@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { companies, initialState, type DemoState, type Deal, type Listing, type Requirement } from "@/lib/demo";
 
 type DataMode = "demo" | "database" | "error";
@@ -51,10 +51,15 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [dataMode, setDataMode] = useState<DataMode>("demo");
   const [apiError, setApiError] = useState("");
+  const sessionVersion = useRef(0);
+  const switchedTo = useRef<string | null>(null);
 
   async function reloadWorkspace() {
+    if (switchedTo.current && switchedTo.current !== state.companyId) return false;
+    const version = sessionVersion.current;
     const result = await fetchWorkspace();
-    if (result.state) {
+    if (version !== sessionVersion.current) return false;
+    if (result.state?.companyId === state.companyId) {
       setState(result.state);
       setDataMode("database");
       setApiError("");
@@ -111,13 +116,19 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   if (!ready) return <p role="status">Memuat workspace...</p>;
   if (dataMode === "error") return <div role="alert">{apiError} <button className="button button-outline" onClick={() => window.location.reload()}>Coba lagi</button></div>;
   const company = companies.find((item) => item.id === state.companyId) ?? companies[0];
+  // Synthetic mode stores all parties in one browser. Keep other buyers' deals out of UI totals.
+  const visibleDeals = company.role === "producer" ? state.deals : state.deals.filter(deal =>
+    state.requirements.some(item => item.id === deal.requirementId && item.companyId === company.id)
+  );
   return <DemoContext.Provider value={{
-    state,
+    state: { ...state, deals: visibleDeals },
     ready,
     dataMode,
     apiError,
     company,
     switchCompany: (id) => {
+      sessionVersion.current += 1;
+      switchedTo.current = id;
       setReady(false);
       setState((current) => dataMode === "database"
         ? { companyId: id, requirements: [], listings: [], deals: [] }
@@ -126,6 +137,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         try {
           await syncDemoCookie(id);
           const result = await fetchWorkspace();
+          if (result.state && result.state.companyId !== id) throw new Error("Akun workspace tidak sesuai.");
           if (result.state) {
             setState(result.state);
             setDataMode("database");
@@ -157,8 +169,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         void reloadWorkspace();
         return;
       }
-      setState(initialState);
-      void syncDemoCookie(initialState.companyId).catch(() => {});
+      setState({ ...initialState, companyId: state.companyId });
     },
   }}>{children}</DemoContext.Provider>;
 }

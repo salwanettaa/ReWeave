@@ -333,7 +333,7 @@ export default function ListingsPage() {
       (item) => item.listingId === selected.id && item.requirementId === requirementId,
     );
     if (existing) return router.push(`/deals/${existing.id}`);
-    const id = `DEAL-${state.deals.length + 1}`;
+    const id = `DEAL-${crypto.randomUUID()}`;
     addDeal({
       id,
       listingId: selected.id,

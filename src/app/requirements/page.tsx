@@ -125,7 +125,7 @@ export default function RequirementsPage() {
     if (!requirement || listing?.status !== "ACTIVE" || !matchListing(listing, requirement).eligible) return;
     const existing = state.deals.find((item) => item.listingId === listingId && item.requirementId === requirementId);
     if (existing) return router.push(`/deals/${existing.id}`);
-    const id = `DEAL-${state.deals.length + 1}`;
+    const id = `DEAL-${crypto.randomUUID()}`;
     addDeal({ id, listingId, requirementId, status: "MATCHED", termsVersion: 0, approvedProducer: false, approvedBuyer: false, entries: [] });
     router.push(`/deals/${id}`);
   }
