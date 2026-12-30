@@ -9,17 +9,17 @@ export function LoginScreen({
 }: {
   onLogin: (identifier: string, password: string) => Promise<{ ok: boolean; error?: string }>;
 }) {
-  const [identifier, setIdentifier] = useState("nusantara@reweave.demo");
+  const [identifier, setIdentifier] = useState("nusantara@reweave.example");
   const [password, setPassword] = useState(DEMO_ACCOUNT_PASSWORD);
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [activeDemoId, setActiveDemoId] = useState<string | null>(null);
+  const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError("");
-    setActiveDemoId(null);
+    setActiveAccountId(null);
     setSubmitting(true);
     const result = await onLogin(identifier, password);
     setSubmitting(false);
@@ -30,12 +30,12 @@ export function LoginScreen({
     setError("");
     setIdentifier(account.email);
     setPassword(account.demoPassword);
-    setActiveDemoId(account.id);
+    setActiveAccountId(account.id);
     setSubmitting(true);
     const result = await onLogin(account.email, account.demoPassword);
     setSubmitting(false);
-    setActiveDemoId(null);
-    if (!result.ok) setError(result.error || "Gagal masuk ke akun demo.");
+    setActiveAccountId(null);
+    if (!result.ok) setError(result.error || "Gagal masuk ke akun.");
   }
 
   function handlePrefill(account: DemoAccountProfile) {
@@ -58,13 +58,13 @@ export function LoginScreen({
             </span>
           </div>
           <span className="synthetic-chip">
-            <span className="live-dot" /> Tech League 2026 · Akun Demo Sintetis
+            <span className="live-dot" /> Workspace B2B · Data Sintetis
           </span>
         </header>
 
         <div className="login-grid">
           <section className="panel login-form-panel">
-            <span className="eyebrow">AUTHENTICATED WORKSPACE</span>
+            <span className="eyebrow">PORTAL PERUSAHAAN</span>
             <h1>Masuk ke ReWeave</h1>
             <p className="login-subtitle">
               Masuk sebagai pabrik <strong>Buyer</strong> atau <strong>Producer</strong> untuk mengelola kebutuhan material, negosiasi multi-agent AI, dan persetujuan kontrak ganda.
@@ -72,14 +72,14 @@ export function LoginScreen({
 
             <form className="login-form" onSubmit={handleSubmit}>
               <label htmlFor="login-identifier">
-                Email Perusahaan atau Demo ID
+                Email Perusahaan atau ID Akun
                 <input
                   id="login-identifier"
                   type="text"
                   autoComplete="username"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="contoh: nusantara@reweave.demo"
+                  placeholder="contoh: nusantara@reweave.example"
                   disabled={submitting}
                   required
                 />
@@ -94,7 +94,7 @@ export function LoginScreen({
                     autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Masukkan password akun demo"
+                    placeholder="Masukkan password akun"
                     disabled={submitting}
                     required
                   />
@@ -117,14 +117,14 @@ export function LoginScreen({
 
               <button type="submit" className="button button-primary full login-submit" disabled={submitting}>
                 <LogIn size={16} />
-                {submitting && !activeDemoId ? "Memverifikasi sesi..." : "Masuk ke Workspace"}
+                {submitting && !activeAccountId ? "Memverifikasi sesi..." : "Masuk ke Workspace"}
               </button>
             </form>
 
             <div className="login-security-note">
               <ShieldCheck size={16} />
               <span>
-                Harga rahasia masing-masing perusahaan terisolasi di server. Seluruh data &amp; kredensial di halaman ini bersifat sintetis untuk pengujian juri dan demo.
+                Harga minimum dan anggaran maksimal tiap perusahaan terisolasi di server. Seluruh profil perusahaan, dokumen, dan transaksi pada lingkungan ini menggunakan data sintetis.
               </span>
             </div>
           </section>
@@ -132,9 +132,9 @@ export function LoginScreen({
           <section className="panel login-demo-panel">
             <div className="login-demo-head">
               <div>
-                <span className="eyebrow">DEMO CREDENTIALS</span>
-                <h2>Akun Demo Siap Pakai</h2>
-                <p>Klik <strong>Masuk Langsung</strong> untuk mencoba peran Buyer atau Producer tanpa registrasi.</p>
+                <span className="eyebrow">AKUN PERUSAHAAN SINTETIS</span>
+                <h2>Akses Cepat Evaluasi</h2>
+                <p>Pilih profil perusahaan sintetis di bawah untuk menguji alur Buyer maupun Producer tanpa registrasi ulang.</p>
               </div>
               <span className="badge badge-purple">
                 <KeyRound size={11} /> Pass: {DEMO_ACCOUNT_PASSWORD}
@@ -143,7 +143,7 @@ export function LoginScreen({
 
             <div className="demo-account-list">
               {demoAccountProfiles.map((account) => {
-                const isBusy = submitting && activeDemoId === account.id;
+                const isBusy = submitting && activeAccountId === account.id;
                 return (
                   <article key={account.id} className="demo-account-card">
                     <div className="demo-account-top">
@@ -161,7 +161,6 @@ export function LoginScreen({
 
                     <div className="demo-account-creds">
                       <code>{account.email}</code>
-                      <code>{account.demoId}</code>
                     </div>
 
                     <div className="demo-account-actions">
@@ -179,7 +178,7 @@ export function LoginScreen({
                         disabled={submitting}
                         onClick={() => void handleQuickLogin(account)}
                       >
-                        {isBusy ? "Masuk..." : "Masuk Langsung"}
+                        {isBusy ? "Masuk..." : "Masuk ke Akun"}
                         <ArrowRight size={14} />
                       </button>
                     </div>
@@ -191,7 +190,7 @@ export function LoginScreen({
             <div className="login-demo-tip">
               <CheckCircle2 size={15} />
               <span>
-                Tip uji <strong>Dual Approval</strong>: masuk sebagai <em>PT Tekstil Maju Jaya</em> (Producer) lalu gunakan pengalih akun di pojok kanan atas atau logout untuk menyetujui dari sisi <em>CV Furnitur Nusantara</em> (Buyer).
+                Untuk menguji <strong>persetujuan ganda (Dual Approval)</strong>, masuk sebagai <em>PT Tekstil Maju Jaya</em> (Producer) lalu beralih akun ke <em>CV Furnitur Nusantara</em> (Buyer) melalui menu akun di kanan atas.
               </span>
             </div>
           </section>

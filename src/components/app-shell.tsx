@@ -99,7 +99,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
           </Link>
         </div>
         <div className="sidebar-bottom">
-          <span className="live-dot" /> DEMO ENVIRONMENT <span>v0.1</span>
+          <span className="live-dot" /> DATA SINTETIS <span>v1.0</span>
         </div>
       </aside>
       <div className="main-area">
@@ -112,7 +112,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
           </div>
           <div className="topbar-actions">
             <span className="synthetic-chip">
-              <span className="live-dot" /> {dataMode === "database" ? "Database API" : dataMode === "error" ? "API bermasalah" : "Data sintetis"}
+              <span className="live-dot" /> {dataMode === "database" ? "Data Sintetis · Database API" : dataMode === "error" ? "API bermasalah" : "Data Sintetis · Lokal"}
             </span>
             <Link className="icon-button top-icon" href="/deals" aria-label="Deal yang menunggu persetujuan">
               <Bell size={18} />
@@ -120,12 +120,12 @@ function ShellContent({ children }: { children: React.ReactNode }) {
             </Link>
             <button
               className="icon-button top-icon"
-              title={dataMode === "database" ? "Muat ulang data database" : "Reset data demo"}
+              title={dataMode === "database" ? "Muat ulang data database" : "Reset data sintetis lokal"}
               aria-label="Reset atau muat ulang data"
               onClick={() => {
                 if (
                   window.confirm(
-                    dataMode === "database" ? "Muat ulang data workspace dari database?" : "Reset seluruh data demo ke kondisi awal?"
+                    dataMode === "database" ? "Muat ulang data workspace dari database?" : "Reset data sintetis lokal ke kondisi awal?"
                   )
                 ) {
                   reset();
@@ -147,7 +147,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
               </button>
               {accountOpen && (
                 <div className="account-menu">
-                  <div className="account-menu-heading">Ganti akun demo</div>
+                  <div className="account-menu-heading">Ganti perusahaan (Data sintetis)</div>
                   {companies.map((item) => (
                     <button
                       key={item.id}
@@ -190,7 +190,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
         )}
         <main className="content-area">{children}</main>
         <footer className="app-footer">
-          <span>© 2026 ReWeave · Synthetic demo</span>
+          <span>© 2026 ReWeave · Dataset 100% sintetis</span>
           <span>
             <Leaf size={14} /> Merajut kembali nilai material industri
           </span>

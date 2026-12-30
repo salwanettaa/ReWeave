@@ -15,11 +15,12 @@ import {
 import { demoCookie } from "../../src/lib/server/demo-context";
 
 test("verifyDemoCredentials accepts email, demoId, and alias with valid password only", () => {
+  assert.equal(verifyDemoCredentials("nusantara@reweave.example", DEMO_ACCOUNT_PASSWORD)?.id, "buyer-nusantara");
   assert.equal(verifyDemoCredentials("nusantara@reweave.demo", DEMO_ACCOUNT_PASSWORD)?.id, "buyer-nusantara");
   assert.equal(verifyDemoCredentials("demo-producer-majujaya", DEMO_ACCOUNT_PASSWORD)?.id, "producer-maju");
   assert.equal(verifyDemoCredentials("demo-buyer-sofanyaman", DEMO_ACCOUNT_PASSWORD)?.id, "buyer-sofa");
-  assert.equal(verifyDemoCredentials("nusantara@reweave.demo", "wrong-password"), null);
-  assert.equal(verifyDemoCredentials("unknown@reweave.demo", DEMO_ACCOUNT_PASSWORD), null);
+  assert.equal(verifyDemoCredentials("nusantara@reweave.example", "wrong-password"), null);
+  assert.equal(verifyDemoCredentials("unknown@reweave.example", DEMO_ACCOUNT_PASSWORD), null);
 });
 
 test("signed session tokens reject tampering and expiration", () => {

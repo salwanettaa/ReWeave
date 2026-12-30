@@ -135,7 +135,7 @@ try {
     await field("Kondisi").selectOption("Grade A");
   };
   await page.goto(origin + "/listings");
-  await page.locator(".demo-account-card", { hasText: "PT Tekstil Maju Jaya" }).getByRole("button", { name: "Masuk Langsung" }).click();
+  await page.locator(".demo-account-card", { hasText: "PT Tekstil Maju Jaya" }).getByRole("button", { name: "Masuk ke Akun" }).click();
   await text("Database API");
   await upload("empty.csv");
   await text("Dokumen kosong");

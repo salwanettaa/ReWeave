@@ -260,7 +260,7 @@ function DealRoom() {
       <div className="deal-title-row">
         <div>
           <span className="eyebrow">
-            {deal.id} · {apiMode ? "DATABASE" : "DATA SINTETIS"}
+            {deal.id} · DATA SINTETIS
           </span>
           <h1>{listing.title}</h1>
           <p>
@@ -294,7 +294,7 @@ function DealRoom() {
             description="Tinjau penawaran dan keputusan agen."
             action={
               <Badge tone="purple">
-                <Sparkles size={13} /> {apiMode ? "API" : "Demo simulation"}
+                <Sparkles size={13} /> {apiMode ? "AI Engine" : "Data sintetis"}
               </Badge>
             }
           />
@@ -339,7 +339,7 @@ function DealRoom() {
                 <Bot size={32} />
               </span>
               <h3>Dua agen siap bernegosiasi</h3>
-              <p>Jalankan simulasi untuk meninjau penawaran, biaya, dan keputusan akhir.</p>
+              <p>Jalankan negosiasi multi-agent untuk meninjau penawaran, biaya, dan persetujuan akhir.</p>
               <button
                 className="button button-primary"
                 disabled={running || !isParty}
@@ -389,7 +389,7 @@ function DealRoom() {
               <span>
                 <FileText size={16} /> Tool execution log
               </span>
-              <Badge tone="neutral">{apiMode ? "API" : "Simulasi"} · {deal.entries.length} langkah</Badge>
+              <Badge tone="neutral">{apiMode ? "Database" : "Data sintetis"} · {deal.entries.length} langkah</Badge>
             </div>
             {deal.entries.map((entry, index) => (
               <div className="tool-row" key={`tool-${index}`}>
@@ -531,7 +531,7 @@ function DealRoom() {
                   )}
                 </div>
                 <p className="draft-disclaimer">
-                  Draft demo ini belum merupakan kontrak hukum yang mengikat.
+                  Draft perjanjian ini menggunakan data sintetis dan belum merupakan kontrak hukum yang mengikat.
                 </p>
               </>
             ) : (

@@ -144,8 +144,8 @@ export default function RequirementsPage() {
       <div><span className="eyebrow">BUYER WORKSPACE</span><h1>Kebutuhan material</h1><p>Definisikan spesifikasi produksi. Sistem akan menemukan material sisa yang sesuai.</p></div>
       {company.role === "buyer" && <button className="button button-primary" onClick={openCreate}><Plus size={17} /> Tambah kebutuhan</button>}
     </div>
-    <div className="notice-strip"><span className="notice-icon"><LockKeyhole size={17} /></span><div><strong>Budget Anda tetap privat</strong><p>Batas harga maksimum hanya digunakan untuk evaluasi di demo ini dan tidak ditampilkan pada workspace Producer.</p></div></div>
-    {company.role !== "buyer" ? <EmptyState icon={<Search size={26} />} title="Ini adalah workspace Buyer" description="Gunakan demo account switcher di kanan atas untuk memilih perusahaan Buyer." /> :
+    <div className="notice-strip"><span className="notice-icon"><LockKeyhole size={17} /></span><div><strong>Budget Anda tetap privat</strong><p>Batas harga maksimum hanya digunakan untuk evaluasi sistem pada dataset sintetis dan tidak ditampilkan pada workspace Producer.</p></div></div>
+    {company.role !== "buyer" ? <EmptyState icon={<Search size={26} />} title="Ini adalah workspace Buyer" description="Beralih ke akun perusahaan Buyer melalui pemilih akun di kanan atas." /> :
       <div className="requirements-layout">
         <section>
           <SectionHeading kicker="PROFIL KEBUTUHAN" title={`${mine.length} kebutuhan material`} description="Ubah spesifikasi atau jeda kebutuhan tanpa menghapusnya." />

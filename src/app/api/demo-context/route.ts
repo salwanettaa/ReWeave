@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const companyId: unknown = body?.companyId;
   if (typeof companyId !== "string" || !isDemoAccountId(companyId)) {
-    return NextResponse.json({ error: "Akun demo tidak dikenal." }, { status: 400 });
+    return NextResponse.json({ error: "Akun perusahaan tidak dikenal." }, { status: 400 });
   }
   const response = NextResponse.json({ id: companyId, ...demoAccounts[companyId] });
   const options = sessionCookieOptions();
