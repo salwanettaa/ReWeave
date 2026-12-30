@@ -132,16 +132,16 @@ See [CI and merge checks](./docs/CI_AND_PRODUCTION.md) for required branch prote
 
 ---
 
-## Demo Credentials (Akun Demo Sintetis / Login Terpadu)
+## Demo Credentials (Akun Perusahaan Sintetis)
 
-Aplikasi membuka halaman **Login** terlebih dahulu dengan form **Email / Demo ID + Password**, sekaligus menyediakan kartu **Masuk Langsung** (1 klik tanpa verifikasi email) untuk dewan juri:
+Aplikasi membuka halaman **Login** dengan form **Email Perusahaan / ID Akun + Password**, serta akses cepat untuk akun sintetis berikut:
 
-| Peran | Nama Perusahaan (Sintetis) | Email Login | Demo ID | Password | Catatan Skenario |
+| Peran | Nama Perusahaan (Sintetis) | Email Login | ID Akun | Password | Catatan Skenario |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Buyer (Primary)** | `CV Furnitur Nusantara` | `nusantara@reweave.demo` | `demo-buyer-nusantara` | `ReWeave2026!` | Bandung · Cocok dengan Sample A (*Skenario Deal Sukses*) |
-| **Buyer** | `PT Sofa Nyaman Abadi` | `sofanyaman@reweave.demo` | `demo-buyer-sofanyaman` | `ReWeave2026!` | Jakarta · Memicu penolakan (*Skenario Gagal*: syarat Grade A & ongkir) |
-| **Buyer** | `UD Kreasi Tekstil` | `kreasi@reweave.demo` | `demo-buyer-kreasitekstil` | `ReWeave2026!` | Semarang · Kandidat pembanding ongkir antarkota |
-| **Producer** | `PT Tekstil Maju Jaya` | `majujaya@reweave.demo` | `demo-producer-majujaya` | `ReWeave2026!` | Cimahi · Pemasok sampel limbah kain katun-poliester |
+| **Buyer (Primary)** | `CV Furnitur Nusantara` | `nusantara@reweave.example` | `demo-buyer-nusantara` | `ReWeave2026!` | Bandung · Cocok dengan Sample A (*Skenario Deal Sukses*) |
+| **Buyer** | `PT Sofa Nyaman Abadi` | `sofanyaman@reweave.example` | `demo-buyer-sofanyaman` | `ReWeave2026!` | Jakarta · Memicu penolakan (*Skenario Gagal*: syarat Grade A & ongkir) |
+| **Buyer** | `UD Kreasi Tekstil` | `kreasi@reweave.example` | `demo-buyer-kreasitekstil` | `ReWeave2026!` | Semarang · Kandidat pembanding ongkir antarkota |
+| **Producer** | `PT Tekstil Maju Jaya` | `majujaya@reweave.example` | `demo-producer-majujaya` | `ReWeave2026!` | Cimahi · Pemasok sampel limbah kain katun-poliester |
 
 ---
 

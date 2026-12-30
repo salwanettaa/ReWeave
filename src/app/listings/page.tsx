@@ -362,7 +362,7 @@ export default function ListingsPage() {
         <EmptyState
           icon={<Package size={26} />}
           title="Ini adalah workspace Producer"
-          description="Gunakan demo account switcher di kanan atas untuk memilih PT Tekstil Maju Jaya."
+          description="Beralih ke akun Producer (PT Tekstil Maju Jaya) melalui pemilih akun di kanan atas."
         />
       ) : (
         <>
@@ -392,7 +392,7 @@ export default function ListingsPage() {
                 <small>PDF atau CSV · maksimal 5 MB</small>
               </button>
               <div className="sample-heading">
-                <span>COBA DENGAN DATA DEMO</span>
+                <span>CONTOH DOKUMEN SINTETIS</span>
                 <i />
               </div>
               <div className="sample-grid">

@@ -17,7 +17,7 @@ export async function generatePdf(d: z.infer<typeof draftSchema>) {
   const money = (value: number) => `Rp${Math.round(value).toLocaleString("id-ID")}`;
   doc.rect(0, 0, 595, 18).fill("#612c91");
   doc.fillColor("#2d1748").fontSize(24).font("Helvetica-Bold").text("ReWeave", 56, 57);
-  doc.fillColor("#71806d").fontSize(10).font("Helvetica").text("CIRCULAR MATERIAL EXCHANGE - SYNTHETIC DEMO", 56, 90);
+  doc.fillColor("#71806d").fontSize(10).font("Helvetica").text("CIRCULAR MATERIAL EXCHANGE · SYNTHETIC DATA", 56, 90);
   doc.moveTo(56, 112).lineTo(539, 112).strokeColor("#dce5d9").stroke();
   doc.fillColor("#2d1748").fontSize(18).font("Helvetica-Bold").text("Draft Memorandum of Understanding", 56, 140);
   doc.fillColor("#647067").fontSize(10).font("Helvetica").text(`${d.dealId}  |  Terms version ${d.termsVersion}  |  DRAFT`, 56, 170);
@@ -36,7 +36,7 @@ export async function generatePdf(d: z.infer<typeof draftSchema>) {
     y += 35;
   }
   doc.fillColor("#365d36").fontSize(10).font("Helvetica-Bold").text("Review and approval", 56, 587);
-  doc.fillColor("#59665d").font("Helvetica").fontSize(10).text("Both companies must approve the same terms version in ReWeave before the demo deal is marked executed. Material quality and shipping estimates require independent confirmation.", 56, 608, { width: 480, lineGap: 4 });
+  doc.fillColor("#59665d").font("Helvetica").fontSize(10).text("Both companies must approve the same terms version in ReWeave before the transaction is marked executed. Material quality and shipping estimates require independent confirmation.", 56, 608, { width: 480, lineGap: 4 });
   doc.fillColor("#9aa79d").fontSize(9).text("Synthetic data only. This draft is not a binding legal contract or proof of payment or delivery.", 56, 747, { width: 480 });
   doc.end();
   return new Uint8Array(await finished);

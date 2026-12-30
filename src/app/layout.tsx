@@ -8,7 +8,7 @@ import { demoCookie, isDemoAccountId } from "@/lib/server/demo-context";
 export const metadata: Metadata = {
   title: "ReWeave — B2B Circular Material Sourcing & Multi-Agent Negotiation",
   description:
-    "Platform B2B Industrial Symbiosis berbasis Multi-Agent AI dan Dual Human-in-the-Loop (Demo Data Sintetis).",
+    "Platform B2B Industrial Symbiosis berbasis Multi-Agent AI dan Dual Human-in-the-Loop (Data Sintetis).",
 };
 
 export default async function RootLayout({

@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
 
   const account = verifyDemoCredentials(parsed.data.identifier, parsed.data.password);
   if (!account) {
-    return NextResponse.json({ error: "Email/ID akun demo atau password salah." }, { status: 401 });
+    return NextResponse.json({ error: "Email/ID akun atau password salah." }, { status: 401 });
   }
 
   const token = createSessionToken(account.id);
