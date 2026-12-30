@@ -1,5 +1,18 @@
 # Panduan Setup Supabase PostgreSQL & Local/Vercel Runtime — ReWeave
 
+## Login individu
+
+1. Di Supabase, aktifkan Email dengan password. Salin Project URL ke `NEXT_PUBLIC_SUPABASE_URL` dan publishable key ke `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Untuk proyek lama, gunakan `NEXT_PUBLIC_SUPABASE_ANON_KEY` bila publishable key kosong. Jangan gunakan service role, secret key, atau URL Postgres dalam variabel publik.
+2. Atur variabel tersebut di lingkungan lokal dan Vercel untuk cakupan yang dipakai. Gunakan proyek pengujian terpisah untuk Preview. Build ulang setelah konfigurasi berubah.
+3. Di Authentication ? URL Configuration, isi Site URL dengan origin HTTPS utama Vercel atau domain resmi. Tambahkan URL lengkap dengan path `/auth/callback` untuk masing-masing origin tepercaya di Redirect URLs, termasuk origin lokal sesuai port dev dan domain Preview yang disetujui. Login password langsung membuat sesi. Callback hanya menukar kode PKCE dengan verifier di browser yang sama bila alur PKCE dimulai. UI ini belum memulai OAuth atau magic link.
+4. Admin mengatur `app_metadata.reweave_workspace` melalui Supabase Admin API di lingkungan admin terpisah bagi tiap pengguna beremail terkonfirmasi. Pilih satu dari `buyer-nusantara`, `buyer-sofa`, `buyer-kreasi`, atau `producer-maju` sesuai keanggotaan. Cocokkan UUID perusahaan di `src/lib/server/demo-context.ts` dengan data bisnis sebelum memberi akses. Metadata pengguna yang dapat diedit sendiri diabaikan. Tanpa pemetaan valid, akses ditolak.
+5. Uji dua akun terpisah, sesi setelah reload, dan logout. Akses anonim ke `/api/workspace` harus menghasilkan 401. Lihat [panduan SSR Supabase](https://supabase.com/docs/guides/auth/server-side/nextjs) dan [pengaturan redirect](https://supabase.com/docs/guides/auth/redirect-urls).
+
+### Data bisnis yang sudah ada
+
+Login tidak mengubah skema, UUID perusahaan, seed, atau migrasi Prisma. Pertahankan database lokal dan buat cadangan sebelum migrasi terpisah. Cache bersama lama `reweave-demo-v1` tetap tersimpan tanpa diimpor otomatis karena pemiliknya belum diketahui. Ekspor salinan dari browser asal dan verifikasi kepemilikan per perusahaan sebelum memindahkan data. Cache sintetis baru memakai `reweave-v2:<userId>:<workspace>`. Gunakan PostgreSQL untuk data bisnis dan pengujian lintas pengguna.
+
+
 Panduan ini menjelaskan cara menyiapkan database **Supabase PostgreSQL** untuk **ReWeave** (Prisma `7.10.1` + `@prisma/adapter-pg` + Next.js App Router) agar berjalan penuh secara lokal maupun di **Vercel**.
 
 ---
@@ -87,9 +100,9 @@ Pada **Project Settings → Environment Variables** di Vercel, tambahkan:
 - *(Opsional)* `GEMINI_MODEL` dan `GROQ_MODEL` jika ingin override model default.
 
 Build command Vercel memakai `npm run build` (`prisma generate && next build`). Setelah deploy selesai, uji alur demo end-to-end langsung di URL produksi:
-1. Cek Dashboard (`/`) dan Demo Account Switcher di topbar.
+1. Masuk dengan akun individu dan periksa perusahaan di Dashboard.
 2. Di **Material Sisa** (`/listings`) sebagai Producer (`PT Tekstil Maju Jaya`), klik **Sample A · Potensi cocok** → **Confirm & Activate** → **Find Matching Buyers** → **Open Deal Room**.
-3. Di **Deal Room** (`/deals/[id]`), klik **Run Multi-Agent Negotiation**, cek **Tool Execution Log** & **Economic Breakdown**, unduh **Draft MoU/PO (PDF)**, lalu lakukan **Approve** di kedua akun via Demo Switcher sampai status menjadi `EXECUTED`.
+3. Di **Deal Room** (`/deals/[id]`), klik **Run Multi-Agent Negotiation**, cek **Tool Execution Log** & **Economic Breakdown**, unduh **Draft MoU/PO (PDF)**, lalu lakukan **Approve** di kedua akun dengan sesi terpisah sampai status menjadi `EXECUTED`.
 
 ---
 

@@ -1,11 +1,8 @@
-import { NextResponse } from "next/server";
-import { SESSION_COOKIE, sessionCookieOptions } from "@/lib/server/auth";
-import { demoCookie } from "@/lib/server/demo-context";
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/lib/server/auth";
 
-export async function POST() {
-  const response = NextResponse.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } });
-  const cleared = sessionCookieOptions(0);
-  response.cookies.set(SESSION_COOKIE, "", cleared);
-  response.cookies.set(demoCookie, "", cleared);
-  return response;
+export async function POST(request: NextRequest) {
+  const { client, clear } = auth(request);
+  await client?.auth.signOut({ scope: "local" }).catch(() => null);
+  return clear(NextResponse.json({ ok: true }));
 }

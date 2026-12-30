@@ -1,42 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { createSessionToken, SESSION_COOKIE, sessionCookieOptions, verifyDemoCredentials } from "@/lib/server/auth";
-import { demoCookie } from "@/lib/server/demo-context";
+import { accountFor, auth, unavailable } from "@/lib/server/auth";
 
-const loginSchema = z.object({
-  identifier: z.string().trim().min(1),
-  password: z.string().min(1),
-});
+const credentials = z.object({ identifier: z.email().trim(), password: z.string().min(1) });
 
 export async function POST(request: NextRequest) {
-  const parsed = loginSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Email/ID akun dan password wajib diisi." }, { status: 400 });
-  }
-
-  const account = verifyDemoCredentials(parsed.data.identifier, parsed.data.password);
+  if (!request.headers.get("content-type")?.startsWith("application/json")) return new NextResponse(null, { status: 415 });
+  const input = credentials.safeParse(await request.json().catch(() => null));
+  if (!input.success) return NextResponse.json({ error: "Masukkan email dan password." }, { status: 400 });
+  const { client, finish, clear } = auth(request);
+  if (!client) return unavailable();
+  const { data, error } = await client.auth.signInWithPassword({ email: input.data.identifier, password: input.data.password });
+  if (error) return NextResponse.json({ error: "Email atau password salah." }, { status: 401 });
+  const account = accountFor(data.user);
   if (!account) {
-    return NextResponse.json({ error: "Email/ID akun atau password salah." }, { status: 401 });
+    await client.auth.signOut({ scope: "local" });
+    return clear(NextResponse.json({ error: "Hubungi admin untuk akses perusahaan." }, { status: 403 }));
   }
-
-  const token = createSessionToken(account.id);
-  const response = NextResponse.json(
-    {
-      authenticated: true,
-      account: {
-        id: account.id,
-        companyId: account.companyId,
-        role: account.role,
-        name: account.name,
-        city: account.city,
-        email: account.email,
-      },
-    },
-    { headers: { "Cache-Control": "private, no-store" } }
-  );
-
-  const options = sessionCookieOptions();
-  response.cookies.set(SESSION_COOKIE, token, options);
-  response.cookies.set(demoCookie, account.id, options);
-  return response;
+  return finish(NextResponse.json({ authenticated: true, account }));
 }

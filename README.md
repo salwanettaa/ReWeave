@@ -18,7 +18,7 @@
    - **Kalkulasi Ekonomi Deterministik:** Seluruh nilai material, estimasi ongkir antar kota, biaya sortir, *total landed cost*, dan penghematan dihitung oleh fungsi backend deterministik (bukan dikarang LLM).
    - **Transparansi Tool Calling:** Panel *Tool Execution Log* menampilkan nama tool, penyedia LLM, durasi, dan ringkasan input/output yang telah disanitasi.
    - **Draft MoU/PO (PDF) & Dual Approval:** Transaksi baru berstatus `EXECUTED` setelah **kedua perusahaan** menekan *Approve* pada `terms_version` yang sama.
-5. **Instant Demo Account Switcher:** Perpindahan satu klik antara akun **Demo Buyer** dan **Demo Producer** di header tanpa hambatan verifikasi email agar dewan juri dapat langsung menguji kedua sisi.
+5. **Login individu** dengan [Supabase Auth](docs/SUPABASE_SETUP.md#login-individu).
 
 ---
 
@@ -98,9 +98,9 @@ Aplikasi akan berjalan di `http://localhost:3000`.
 
 ## Current Demo Implementation
 
-The app now has four working screens: Dashboard, Material Requirements, Material Listings, and Deal Room. To try the full synthetic flow, switch to **PT Tekstil Maju Jaya**, open **Material Sisa**, load **Sample A**, confirm the extracted fields, open the match for **CV Furnitur Nusantara**, and run the negotiation. Approve once as the Producer, switch to **CV Furnitur Nusantara**, and approve again. The Dashboard then counts the executed demo deal. Sample B demonstrates a quality failure.
+Sign in with an individual account assigned to a workspace. Use separate buyer and producer accounts with a shared database for dual approval.
 
-The four-screen demo stores its state in the current browser's `localStorage`. PDF/CSV intake uses text extraction and field heuristics; negotiation is an explicitly labeled deterministic simulation. A separate PostgreSQL API foundation now includes buyer requirements, producer listings, matching, versioned offers, server-calculated economics, PDF drafts, dual approval, and executed-only analytics. The UI has not yet been connected to that API. Gemini/Groq execution and production authentication remain pending. **Do not use demo switching or browser state with real company data or prices.** A login page is not needed for the synthetic judging demo; a real deployment needs authentication before accepting actual company information.
+Local browser storage is reserved for synthetic data and is isolated per user and company.
 
 ## Testing and CI
 
@@ -123,27 +123,18 @@ See [CI and merge checks](./docs/CI_AND_PRODUCTION.md) for required branch prote
 
 ## Usage Example (Alur Demo End-to-End; Planned)
 
-1. Buka aplikasi dan pastikan akun aktif melalui **Demo Account Switcher** di header (default atau switch ke **Buyer**: *CV Furnitur Nusantara — Bandung*).
+1. Masuk dengan akun individu milik Buyer CV Furnitur Nusantara.
 2. Pada **Material Requirements** (`/requirements`), lihat atau buat profil kebutuhan kain pelapis sofa (300–800 kg, biaya supplier pembanding Rp8.000/kg).
-3. Switch ke **Producer** (*PT Tekstil Maju Jaya — Bandung*), buka **Upload Waste & Listings** (`/listings`), lalu unggah laporan PDF/CSV atau klik **Load Sample A**.
+3. Keluar dan masuk sebagai **Producer** (*PT Tekstil Maju Jaya — Bandung*), buka **Upload Waste & Listings** (`/listings`), lalu unggah laporan PDF/CSV atau klik **Load Sample A**.
 4. Periksa hasil ekstraksi AI beserta *confidence score*, lalu klik **Confirm & Activate Listing** (Human Checkpoint #1).
 5. Pilih salah satu dari 1–3 kandidat Buyer yang lolos *matching* (mis. *CV Furnitur Nusantara* untuk skenario deal berhasil, atau *PT Sofa Nyaman Abadi* untuk skenario penolakan karena kualitas/ongkir), lalu klik **Open Deal Room**.
-6. Di **Deal Room** (`/deals/[id]`), klik **Run Multi-Agent Negotiation**, pantau **Tool Execution Log** & **Economic Breakdown** deterministik, unduh **Draft MoU/PO (PDF)**, lalu lakukan **Approve** di kedua sisi akun via Demo Switcher hingga status berubah menjadi `EXECUTED` dan metrik **Dashboard** (`/`) diperbarui.
+6. Di **Deal Room** (`/deals/[id]`), klik **Run Multi-Agent Negotiation**, pantau **Tool Execution Log** & **Economic Breakdown** deterministik, unduh **Draft MoU/PO (PDF)**, lalu lakukan **Approve** di kedua sisi akun secara terpisah hingga status berubah menjadi `EXECUTED` dan metrik **Dashboard** (`/`) diperbarui.
 
 ---
 
-## Demo Credentials (Akun Perusahaan Sintetis)
+## Login individu
 
-Aplikasi membuka halaman **Login** dengan form **Email Perusahaan / ID Akun + Password**, serta akses cepat untuk akun sintetis berikut:
-
-| Peran | Nama Perusahaan (Sintetis) | Email Login | ID Akun | Password | Catatan Skenario |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Buyer (Primary)** | `CV Furnitur Nusantara` | `nusantara@reweave.example` | `demo-buyer-nusantara` | `ReWeave2026!` | Bandung · Cocok dengan Sample A (*Skenario Deal Sukses*) |
-| **Buyer** | `PT Sofa Nyaman Abadi` | `sofanyaman@reweave.example` | `demo-buyer-sofanyaman` | `ReWeave2026!` | Jakarta · Memicu penolakan (*Skenario Gagal*: syarat Grade A & ongkir) |
-| **Buyer** | `UD Kreasi Tekstil` | `kreasi@reweave.example` | `demo-buyer-kreasitekstil` | `ReWeave2026!` | Semarang · Kandidat pembanding ongkir antarkota |
-| **Producer** | `PT Tekstil Maju Jaya` | `majujaya@reweave.example` | `demo-producer-majujaya` | `ReWeave2026!` | Cimahi · Pemasok sampel limbah kain katun-poliester |
-
----
+Ikuti [konfigurasi Supabase Auth](docs/SUPABASE_SETUP.md#login-individu) sebelum masuk dengan email terverifikasi dan password.
 
 ## License & Acknowledgments
 

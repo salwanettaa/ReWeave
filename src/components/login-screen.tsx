@@ -1,47 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, Leaf, LogIn, Recycle, ShieldCheck } from "lucide-react";
-import { DEMO_ACCOUNT_PASSWORD, demoAccountProfiles, type DemoAccountProfile } from "@/lib/demo-accounts";
+import { Eye, EyeOff, Leaf, LogIn, Recycle, ShieldCheck } from "lucide-react";
 
 export function LoginScreen({
   onLogin,
 }: {
   onLogin: (identifier: string, password: string) => Promise<{ ok: boolean; error?: string }>;
 }) {
-  const [identifier, setIdentifier] = useState("nusantara@reweave.example");
-  const [password, setPassword] = useState(DEMO_ACCOUNT_PASSWORD);
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError("");
-    setActiveAccountId(null);
     setSubmitting(true);
     const result = await onLogin(identifier, password);
     setSubmitting(false);
     if (!result.ok) setError(result.error || "Gagal masuk ke akun.");
-  }
-
-  async function handleQuickLogin(account: DemoAccountProfile) {
-    setError("");
-    setIdentifier(account.email);
-    setPassword(account.demoPassword);
-    setActiveAccountId(account.id);
-    setSubmitting(true);
-    const result = await onLogin(account.email, account.demoPassword);
-    setSubmitting(false);
-    setActiveAccountId(null);
-    if (!result.ok) setError(result.error || "Gagal masuk ke akun.");
-  }
-
-  function handlePrefill(account: DemoAccountProfile) {
-    setError("");
-    setIdentifier(account.email);
-    setPassword(account.demoPassword);
   }
 
   return (
@@ -62,7 +41,7 @@ export function LoginScreen({
           </span>
         </header>
 
-        <div className="login-grid">
+        <div style={{ maxWidth: 520, margin: "32px auto" }}>
           <section className="panel login-form-panel">
             <span className="eyebrow">PORTAL PERUSAHAAN</span>
             <h1>Masuk ke ReWeave</h1>
@@ -72,14 +51,14 @@ export function LoginScreen({
 
             <form className="login-form" onSubmit={handleSubmit}>
               <label htmlFor="login-identifier">
-                Email Perusahaan atau ID Akun
+                Email individu
                 <input
                   id="login-identifier"
-                  type="text"
+                  type="email"
                   autoComplete="username"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="contoh: nusantara@reweave.example"
+                  placeholder="nama@perusahaan.com"
                   disabled={submitting}
                   required
                 />
@@ -117,7 +96,7 @@ export function LoginScreen({
 
               <button type="submit" className="button button-primary full login-submit" disabled={submitting}>
                 <LogIn size={16} />
-                {submitting && !activeAccountId ? "Memverifikasi sesi..." : "Masuk ke Workspace"}
+                {submitting ? "Memverifikasi sesi..." : "Masuk ke Workspace"}
               </button>
             </form>
 
@@ -129,71 +108,6 @@ export function LoginScreen({
             </div>
           </section>
 
-          <section className="panel login-demo-panel">
-            <div className="login-demo-head">
-              <div>
-                <span className="eyebrow">AKUN PERUSAHAAN SINTETIS</span>
-                <h2>Akses Cepat Evaluasi</h2>
-                <p>Pilih profil perusahaan sintetis di bawah untuk menguji alur Buyer maupun Producer tanpa registrasi ulang.</p>
-              </div>
-              <span className="badge badge-purple">
-                <KeyRound size={11} /> Pass: {DEMO_ACCOUNT_PASSWORD}
-              </span>
-            </div>
-
-            <div className="demo-account-list">
-              {demoAccountProfiles.map((account) => {
-                const isBusy = submitting && activeAccountId === account.id;
-                return (
-                  <article key={account.id} className="demo-account-card">
-                    <div className="demo-account-top">
-                      <span className={`avatar ${account.role}`}>{account.initials}</span>
-                      <div className="demo-account-meta">
-                        <div className="demo-account-title">
-                          <strong>{account.name}</strong>
-                          <span className={`badge ${account.role === "buyer" ? "badge-purple" : "badge-green"}`}>
-                            {account.role === "buyer" ? "Buyer" : "Producer"}
-                          </span>
-                        </div>
-                        <small>{account.city} · {account.scenario}</small>
-                      </div>
-                    </div>
-
-                    <div className="demo-account-creds">
-                      <code>{account.email}</code>
-                    </div>
-
-                    <div className="demo-account-actions">
-                      <button
-                        type="button"
-                        className="button button-outline"
-                        disabled={submitting}
-                        onClick={() => handlePrefill(account)}
-                      >
-                        Isi Form
-                      </button>
-                      <button
-                        type="button"
-                        className="button button-primary"
-                        disabled={submitting}
-                        onClick={() => void handleQuickLogin(account)}
-                      >
-                        {isBusy ? "Masuk..." : "Masuk ke Akun"}
-                        <ArrowRight size={14} />
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-
-            <div className="login-demo-tip">
-              <CheckCircle2 size={15} />
-              <span>
-                Untuk menguji <strong>persetujuan ganda (Dual Approval)</strong>, masuk sebagai <em>PT Tekstil Maju Jaya</em> (Producer) lalu beralih akun ke <em>CV Furnitur Nusantara</em> (Buyer) melalui menu akun di kanan atas.
-              </span>
-            </div>
-          </section>
         </div>
 
         <footer className="login-footer">
