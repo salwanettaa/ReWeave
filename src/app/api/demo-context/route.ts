@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/server/auth";
 import { activeDemoAccount, demoAccounts, demoCookie, isDemoAccountId } from "@/lib/server/demo-context";
 
 export function GET(request: NextRequest) {
@@ -8,8 +9,12 @@ export function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const companyId: unknown = body?.companyId;
-  if (typeof companyId !== "string" || !isDemoAccountId(companyId)) return NextResponse.json({ error: "Akun demo tidak dikenal." }, { status: 400 });
+  if (typeof companyId !== "string" || !isDemoAccountId(companyId)) {
+    return NextResponse.json({ error: "Akun demo tidak dikenal." }, { status: 400 });
+  }
   const response = NextResponse.json({ id: companyId, ...demoAccounts[companyId] });
-  response.cookies.set(demoCookie, companyId, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/" });
+  const options = sessionCookieOptions();
+  response.cookies.set(demoCookie, companyId, options);
+  response.cookies.set(SESSION_COOKIE, createSessionToken(companyId), options);
   return response;
 }

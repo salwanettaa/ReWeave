@@ -106,6 +106,9 @@ async function open(producer) {
       return route.fulfill({ contentType: "application/pdf", body: pdf });
     return route.fulfill({ status: 404, json: {} });
   });
+  await page.context().addCookies([
+    { name: "reweave_demo_company", value: producer ? "producer-maju" : buyerId, url: origin, httpOnly: true },
+  ]);
   await page.goto(origin + "/deals/D");
   return page;
 }

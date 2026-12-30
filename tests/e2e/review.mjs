@@ -60,6 +60,8 @@ try {
       path = new URL(request.url()).pathname;
     const respond = (json, status = 200) => route.fulfill({ json, status });
     if (path === "/api/demo-context") return respond({});
+    if (path === "/api/auth/login") return respond({ authenticated: true, account: { id: "producer-maju", role: "producer" } });
+    if (path === "/api/auth/logout") return respond({ ok: true });
     if (path === "/api/workspace") return respond({ state });
     if (path === "/api/demo-parse") {
       if (!parseStatus) return route.continue();
@@ -133,6 +135,7 @@ try {
     await field("Kondisi").selectOption("Grade A");
   };
   await page.goto(origin + "/listings");
+  await page.locator(".demo-account-card", { hasText: "PT Tekstil Maju Jaya" }).getByRole("button", { name: "Masuk Langsung" }).click();
   await text("Database API");
   await upload("empty.csv");
   await text("Dokumen kosong");

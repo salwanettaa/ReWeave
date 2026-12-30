@@ -132,16 +132,16 @@ See [CI and merge checks](./docs/CI_AND_PRODUCTION.md) for required branch prote
 
 ---
 
-## Demo Credentials (Data Sintetis / Tanpa Login Barrier)
+## Demo Credentials (Akun Demo Sintetis / Login Terpadu)
 
-Untuk memudahkan pengujian mandiri oleh dewan juri tanpa verifikasi email, platform menyediakan **Demo Account Switcher** langsung di UI dengan entitas fiktif berikut:
+Aplikasi membuka halaman **Login** terlebih dahulu dengan form **Email / Demo ID + Password**, sekaligus menyediakan kartu **Masuk Langsung** (1 klik tanpa verifikasi email) untuk dewan juri:
 
-| Peran | Nama Perusahaan (Sintetis) | Demo ID | Kota | Catatan Skenario |
-| :--- | :--- | :--- | :--- | :--- |
-| **Buyer (Primary)** | `CV Furnitur Nusantara` | `demo-buyer-nusantara` | Bandung | Cocok dengan Sample A (*Skenario Deal Sukses*) |
-| **Buyer** | `PT Sofa Nyaman Abadi` | `demo-buyer-sofanyaman` | Jakarta | Memicu penolakan (*Skenario Gagal*: syarat Grade A & jarak/ongkir) |
-| **Buyer** | `UD Kreasi Tekstil` | `demo-buyer-kreasitekstil` | Semarang | Kandidat pembanding ongkir antarkota |
-| **Producer** | `PT Tekstil Maju Jaya` | `demo-producer-majujaya` | Bandung | Pemasok sampel limbah kain katun-poliester |
+| Peran | Nama Perusahaan (Sintetis) | Email Login | Demo ID | Password | Catatan Skenario |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Buyer (Primary)** | `CV Furnitur Nusantara` | `nusantara@reweave.demo` | `demo-buyer-nusantara` | `ReWeave2026!` | Bandung · Cocok dengan Sample A (*Skenario Deal Sukses*) |
+| **Buyer** | `PT Sofa Nyaman Abadi` | `sofanyaman@reweave.demo` | `demo-buyer-sofanyaman` | `ReWeave2026!` | Jakarta · Memicu penolakan (*Skenario Gagal*: syarat Grade A & ongkir) |
+| **Buyer** | `UD Kreasi Tekstil` | `kreasi@reweave.demo` | `demo-buyer-kreasitekstil` | `ReWeave2026!` | Semarang · Kandidat pembanding ongkir antarkota |
+| **Producer** | `PT Tekstil Maju Jaya` | `majujaya@reweave.demo` | `demo-producer-majujaya` | `ReWeave2026!` | Cimahi · Pemasok sampel limbah kain katun-poliester |
 
 ---
 
