@@ -2,7 +2,7 @@ import { calculateEconomics } from "@/lib/engine/economics";
 
 export type Role = "buyer" | "producer";
 export type ListingStatus = "NEEDS_REVIEW" | "ACTIVE";
-export type DealStatus = "MATCHED" | "PENDING_APPROVAL" | "EXECUTED" | "FAILED" | "REJECTED";
+export type DealStatus = "NEEDS_HUMAN" | "MATCHED" | "PENDING_APPROVAL" | "EXECUTED" | "FAILED" | "REJECTED";
 
 export type Company = { id: string; name: string; city: string; role: Role; initials: string };
 export type Requirement = {

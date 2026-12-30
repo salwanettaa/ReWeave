@@ -36,8 +36,9 @@ async function syncDemoCookie(companyId: string) {
 async function fetchWorkspace(): Promise<{ state: DemoState | null; error?: string }> {
   try {
     const response = await fetch("/api/workspace", { cache: "no-store" });
-    if (response.status === 503) return { state: null };
+
     const payload = await response.json().catch(() => null) as { state?: DemoState; error?: string } | null;
+    if (response.status === 503 && payload?.error === "Database belum dikonfigurasi.") return { state: null };
     if (!response.ok || !payload?.state) return { state: null, error: payload?.error ?? "Data workspace gagal dimuat dari API." };
     return { state: payload.state };
   } catch {
@@ -59,47 +60,39 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       setApiError("");
       return true;
     }
-    if (result.error) {
-      setState((current) => ({ companyId: current.companyId, requirements: [], listings: [], deals: [] }));
-      setDataMode("error");
-      setApiError(result.error);
-      return false;
-    }
-    setDataMode("demo");
-    setApiError("");
+    setState((current) => ({ companyId: current.companyId, requirements: [], listings: [], deals: [] }));
+    setDataMode("error");
+    setApiError(result.error || "Workspace tidak tersedia.");
     return false;
   }
 
   useEffect(() => {
     let cancelled = false;
     async function initialize() {
-      let restored = initialState;
       try {
-        const saved = localStorage.getItem(storageKey);
-        if (saved) {
-          const parsed = JSON.parse(saved) as DemoState;
-          if (parsed.requirements && parsed.listings && parsed.deals) restored = parsed;
-        }
-      } catch {
-        restored = initialState;
-      }
-      if (cancelled) return;
-      setState(restored);
-      try {
-        await syncDemoCookie(restored.companyId);
         const result = await fetchWorkspace();
         if (cancelled) return;
+        if (result.error) throw new Error(result.error);
         if (result.state) {
           setState(result.state);
           setDataMode("database");
-        } else if (result.error) {
-          setState({ companyId: restored.companyId, requirements: [], listings: [], deals: [] });
-          setDataMode("error");
-          setApiError(result.error);
+          return;
         }
+        // Only the explicitly unconfigured demo may restore synthetic local data.
+        const response = await fetch("/api/demo-context", { cache: "no-store" });
+        if (!response.ok) throw new Error("Akun demo tidak tersedia.");
+        const { id } = await response.json();
+        if (!companies.some(company => company.id === id)) throw new Error("Akun demo tidak dikenal.");
+        let restored = initialState;
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (Array.isArray(saved?.requirements) && Array.isArray(saved.listings) && Array.isArray(saved.deals)) restored = saved;
+        } catch {
+          // An unreadable local cache can be ignored in synthetic mode.
+        }
+        if (!cancelled) setState({ ...restored, companyId: id });
       } catch (error) {
         if (!cancelled) {
-          setState({ companyId: restored.companyId, requirements: [], listings: [], deals: [] });
           setDataMode("error");
           setApiError(error instanceof Error ? error.message : "API gagal dimuat.");
         }
@@ -115,6 +108,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     if (ready && dataMode === "demo") localStorage.setItem(storageKey, JSON.stringify(state));
   }, [state, ready, dataMode]);
 
+  if (!ready) return <p role="status">Memuat workspace...</p>;
+  if (dataMode === "error") return <div role="alert">{apiError} <button className="button button-outline" onClick={() => window.location.reload()}>Coba lagi</button></div>;
   const company = companies.find((item) => item.id === state.companyId) ?? companies[0];
   return <DemoContext.Provider value={{
     state,
@@ -123,6 +118,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     apiError,
     company,
     switchCompany: (id) => {
+      setReady(false);
       setState((current) => dataMode === "database"
         ? { companyId: id, requirements: [], listings: [], deals: [] }
         : { ...current, companyId: id });
@@ -134,9 +130,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
             setState(result.state);
             setDataMode("database");
             setApiError("");
-          } else if (result.error) {
+          } else if (result.error || dataMode === "database") {
             setDataMode("error");
-            setApiError(result.error);
+            setApiError(result.error || "Workspace tidak tersedia.");
           } else {
             setDataMode("demo");
             setApiError("");
@@ -144,6 +140,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         } catch (error) {
           setDataMode("error");
           setApiError(error instanceof Error ? error.message : "API gagal dimuat.");
+        } finally {
+          setReady(true);
         }
       })();
     },
