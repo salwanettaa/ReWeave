@@ -10,8 +10,8 @@ export function dealPartyWhere(request: NextRequest) {
 export async function getPartyDeal(request: NextRequest, id: string) {
   const { account, where } = dealPartyWhere(request);
   const deal = await db.dealRoom.findFirst({ where: { id, ...where }, include: {
-    listing: { select: { id: true, title: true, materialType: true, quantity: true, originCity: true, condition: true, contamination: true } },
-    requirement: { select: { id: true, title: true, destinationCity: true, minQty: true, maxQty: true, comparableAlternativeUnitCost: true } },
+    listing: { select: { id: true, title: true, materialType: true, quantity: true, originCity: true, condition: true, contamination: true, askingPricePrivate: true, initialOfferPrice: true, preparationCost: true, disposalCostSaved: true } },
+    requirement: { select: { id: true, title: true, destinationCity: true, minQty: true, maxQty: true, maxPricePrivate: true, processingCostPerKg: true, comparableAlternativeUnitCost: true } },
     producerCompany: { select: { name: true } }, buyerCompany: { select: { name: true } },
     offerVersions: { orderBy: { version: "asc" } }, agentMessages: { orderBy: { createdAt: "asc" } },
     toolLogs: { orderBy: { createdAt: "asc" } }, economicSnapshots: { orderBy: { termsVersion: "asc" } },

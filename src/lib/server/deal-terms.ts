@@ -1,4 +1,4 @@
-import { Prisma, type DealRoom, type MaterialRequirement, type WasteListing } from "@prisma/client";
+import { Prisma, type DealRoom, type MaterialRequirement, type WasteListing } from "@/generated/prisma/client";
 import { db } from "@/lib/server/db";
 import { calculateEconomics } from "@/lib/engine/economics";
 
@@ -8,7 +8,7 @@ export async function prepareTerms(deal: DealRoom, listing: WasteListing, requir
   const quantity = Math.min(listing.quantity, requirement.maxQty);
   if (quantity < requirement.minQty) return { error: "Kuantitas tidak memenuhi kebutuhan Buyer." } as const;
   if (unitPrice < listing.askingPricePrivate || unitPrice > requirement.maxPricePrivate) return { error: "Harga di luar batas kebijakan salah satu pihak." } as const;
-  const economics = calculateEconomics({ quantityKg: quantity, unitPrice, logisticsRatePerKg: tariff.ratePerKg, logisticsMinCharge: tariff.minCharge, processingCostPerKg: listing.condition === "GRADE_A_NEW_OFFCUT" ? 0 : 400, comparableAlternativeUnitCost: requirement.comparableAlternativeUnitCost, preparationCost: listing.preparationCost, disposalCostSaved: listing.disposalCostSaved });
+  const economics = calculateEconomics({ quantityKg: quantity, unitPrice, logisticsRatePerKg: tariff.ratePerKg, logisticsMinCharge: tariff.minCharge, processingCostPerKg: requirement.processingCostPerKg, comparableAlternativeUnitCost: requirement.comparableAlternativeUnitCost, preparationCost: listing.preparationCost, disposalCostSaved: listing.disposalCostSaved });
   if (economics.buyerEstimatedSavings !== null && economics.buyerEstimatedSavings < 0) return { error: "Total biaya Buyer melebihi alternatif pembanding." } as const;
   try {
     const version = deal.currentTermsVersion + 1;

@@ -5,6 +5,9 @@ import { activeDemoAccount } from "@/lib/server/demo-context";
 import { prepareTerms } from "@/lib/server/deal-terms";
 
 export const runtime = "nodejs";
+function omitKeys<T extends object, K extends keyof T>(value: T, keys: readonly K[]): Omit<T, K> {
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key as K))) as Omit<T, K>;
+}
 const offerInput = z.object({ unitPrice: z.number().int().positive(), termsVersion: z.number().int().nonnegative(), rationale: z.string().trim().min(3).max(500) });
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!databaseAvailable()) return Response.json({ error: "Database belum dikonfigurasi." }, { status: 503 });
@@ -17,5 +20,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (["EXECUTED", "REJECTED", "CANCELLED", "FAILED", "EXPIRED"].includes(deal.status)) return Response.json({ error: "Deal sudah ditutup." }, { status: 409 });
   const result = await prepareTerms(deal, deal.listing, deal.requirement, parsed.data.unitPrice, "HUMAN_OVERRIDE", parsed.data.rationale);
   if ("error" in result) return Response.json(result, { status: 409 });
-  return Response.json(result);
+  const economics = account.role === "buyer"
+    ? omitKeys(result.economics, ["producerNetBenefit"])
+    : omitKeys(result.economics, ["comparableAlternativeCost", "buyerEstimatedSavings"]);
+  return Response.json({ version: result.version, economics });
 }

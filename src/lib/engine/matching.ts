@@ -8,6 +8,7 @@ export type MatchRequirementInput = {
   status: string; targetMaterial: string; acceptedAlternatives: string[];
   compositionMinPct: number; compositionMaxPct: number; acceptableCondition: string;
   minQty: number; maxQty: number; deliveryRadiusKm: number;
+  processingCostPerKg: number;
   comparableAlternativeUnitCost: number | null;
 };
 export type MatchTariffInput = { distanceKm: number; ratePerKg: number; minCharge: number } | null;
@@ -31,7 +32,7 @@ export function scoreCandidate(listing: MatchListingInput, requirement: MatchReq
   ].filter(Boolean) as string[];
   const qualityGrade = listing.condition === "GRADE_A_NEW_OFFCUT" ? 25 : listing.condition === "GRADE_B_MINOR_DEFECT" ? 18 : 8;
   const quality = requirement.acceptableCondition === "GRADE_A_NEW_OFFCUT" && listing.condition !== "GRADE_A_NEW_OFFCUT" ? Math.min(qualityGrade, 10) : qualityGrade;
-  const cost = tariff ? calculateEconomics({ quantityKg: Math.min(listing.quantity, requirement.maxQty), unitPrice: listing.initialOfferPrice, logisticsRatePerKg: tariff.ratePerKg, logisticsMinCharge: tariff.minCharge, processingCostPerKg: 0, comparableAlternativeUnitCost: requirement.comparableAlternativeUnitCost }) : null;
+  const cost = tariff ? calculateEconomics({ quantityKg: Math.min(listing.quantity, requirement.maxQty), unitPrice: listing.initialOfferPrice, logisticsRatePerKg: tariff.ratePerKg, logisticsMinCharge: tariff.minCharge, processingCostPerKg: requirement.processingCostPerKg, comparableAlternativeUnitCost: requirement.comparableAlternativeUnitCost }) : null;
   const breakdown = {
     material: materialMatches ? (compositionKnown ? 30 : 23) : 0,
     quality: listing.contamination.toLowerCase().includes("perlu") ? Math.min(quality, 12) : quality,
