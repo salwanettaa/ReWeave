@@ -133,46 +133,54 @@ function mapDeal(row: {
 
 export async function GET(request: NextRequest) {
   if (!databaseAvailable()) return Response.json({ error: "Database belum dikonfigurasi." }, { status: 503 });
-  const { account, where } = dealPartyWhere(request);
-  const isBuyer = account.role === "buyer";
-  const [ownedRequirements, ownedListings, publicRequirements, publicListings, deals] = await Promise.all([
-    isBuyer ? db.materialRequirement.findMany({ where: { buyerCompanyId: account.companyId }, orderBy: { createdAt: "desc" } }) : Promise.resolve([]),
-    isBuyer ? Promise.resolve([]) : db.wasteListing.findMany({ where: { producerCompanyId: account.companyId }, orderBy: { createdAt: "desc" }, include: { documents: { select: { fileName: true, fieldConfidence: true } } } }),
-    isBuyer ? Promise.resolve([]) : db.materialRequirement.findMany({ where: { status: "ACTIVE" }, orderBy: { createdAt: "desc" } }),
-    isBuyer ? db.wasteListing.findMany({ where: { status: "ACTIVE" }, orderBy: { createdAt: "desc" } }) : Promise.resolve([]),
-    db.dealRoom.findMany({
-      where,
-      orderBy: { updatedAt: "desc" },
-      include: {
-        listing: { include: { documents: { select: { fileName: true, fieldConfidence: true } } } },
-        requirement: true,
-        offerVersions: { orderBy: { version: "asc" }, select: { version: true, unitPrice: true } },
-        costReview: true,
-        agreementDrafts: { omit: { pdfBytes: true }, orderBy: { termsVersion: "asc" } },
-        agentMessages: { orderBy: [{ createdAt: "asc" }, { roundNumber: "asc" }], select: { status: true, agentRole: true, message: true, requestedAction: true, structuredOffer: true } },
-        approvals: { select: { companyId: true, termsVersion: true, decision: true } },
-        economicSnapshots: { orderBy: { termsVersion: "asc" } },
-      },
-    }),
-  ]);
+  try {
+    const { account, where } = dealPartyWhere(request);
+    const isBuyer = account.role === "buyer";
+    const [ownedRequirements, ownedListings, publicRequirements, publicListings, deals] = await Promise.all([
+      isBuyer ? db.materialRequirement.findMany({ where: { buyerCompanyId: account.companyId }, orderBy: { createdAt: "desc" } }) : Promise.resolve([]),
+      isBuyer ? Promise.resolve([]) : db.wasteListing.findMany({ where: { producerCompanyId: account.companyId }, orderBy: { createdAt: "desc" }, include: { documents: { select: { fileName: true, fieldConfidence: true } } } }),
+      isBuyer ? Promise.resolve([]) : db.materialRequirement.findMany({ where: { status: "ACTIVE" }, orderBy: { createdAt: "desc" } }),
+      isBuyer ? db.wasteListing.findMany({ where: { status: "ACTIVE" }, orderBy: { createdAt: "desc" } }) : Promise.resolve([]),
+      db.dealRoom.findMany({
+        where,
+        orderBy: { updatedAt: "desc" },
+        include: {
+          listing: { include: { documents: { select: { fileName: true, fieldConfidence: true } } } },
+          requirement: true,
+          offerVersions: { orderBy: { version: "asc" }, select: { version: true, unitPrice: true } },
+          costReview: true,
+          agreementDrafts: { omit: { pdfBytes: true }, orderBy: { termsVersion: "asc" } },
+          agentMessages: { orderBy: [{ createdAt: "asc" }, { roundNumber: "asc" }], select: { status: true, agentRole: true, message: true, requestedAction: true, structuredOffer: true } },
+          approvals: { select: { companyId: true, termsVersion: true, decision: true } },
+          economicSnapshots: { orderBy: { termsVersion: "asc" } },
+        },
+      }),
+    ]);
 
-  const mappedDeals = deals.map((row) => mapDeal(row, account.role));
-  const mapRequirementById = new Map<string, Requirement>();
-  const mapListingById = new Map<string, Listing>();
-  for (const row of ownedRequirements) mapRequirementById.set(row.id, mapRequirement(row, true));
-  for (const row of publicRequirements) mapRequirementById.set(row.id, mapRequirement(row, false));
-  for (const row of ownedListings) mapListingById.set(row.id, mapListing(row, true));
-  for (const row of publicListings) mapListingById.set(row.id, mapListing(row, false));
-  for (const item of mappedDeals) {
-    mapRequirementById.set(item.requirement.id, item.requirement);
-    mapListingById.set(item.listing.id, item.listing);
+    const mappedDeals = deals.map((row) => mapDeal(row, account.role));
+    const mapRequirementById = new Map<string, Requirement>();
+    const mapListingById = new Map<string, Listing>();
+    for (const row of ownedRequirements) mapRequirementById.set(row.id, mapRequirement(row, true));
+    for (const row of publicRequirements) mapRequirementById.set(row.id, mapRequirement(row, false));
+    for (const row of ownedListings) mapListingById.set(row.id, mapListing(row, true));
+    for (const row of publicListings) mapListingById.set(row.id, mapListing(row, false));
+    for (const item of mappedDeals) {
+      mapRequirementById.set(item.requirement.id, item.requirement);
+      mapListingById.set(item.listing.id, item.listing);
+    }
+
+    const state = {
+      companyId: account.id,
+      requirements: [...mapRequirementById.values()],
+      listings: [...mapListingById.values()],
+      deals: mappedDeals.map((item) => item.deal),
+    };
+    return Response.json({ mode: "database", state }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    console.error("GET /api/workspace failed:", error);
+    return Response.json(
+      { error: "Database gagal dimuat. Pastikan migrasi Prisma terbaru dan seed sudah dijalankan." },
+      { status: 500, headers: { "Cache-Control": "no-store" } }
+    );
   }
-
-  const state = {
-    companyId: account.id,
-    requirements: [...mapRequirementById.values()],
-    listings: [...mapListingById.values()],
-    deals: mappedDeals.map((item) => item.deal),
-  };
-  return Response.json({ mode: "database", state }, { headers: { "Cache-Control": "no-store" } });
 }

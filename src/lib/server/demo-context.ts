@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { SESSION_COOKIE, verifySessionToken } from "@/lib/server/auth";
 
 export const demoCookie = "reweave_demo_company";
 
@@ -11,10 +12,19 @@ export const demoAccounts = {
 
 export type DemoAccountId = keyof typeof demoAccounts;
 
-export function isDemoAccountId(value: string): value is DemoAccountId { return Object.hasOwn(demoAccounts, value); }
+export function isDemoAccountId(value: string): value is DemoAccountId {
+  return Object.hasOwn(demoAccounts, value);
+}
+
+export function resolveAuthenticatedAccountId(request: NextRequest): DemoAccountId | null {
+  const fromSession = verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
+  if (fromSession) return fromSession;
+  const fromDemo = request.cookies.get(demoCookie)?.value;
+  if (fromDemo && isDemoAccountId(fromDemo)) return fromDemo;
+  return null;
+}
 
 export function activeDemoAccount(request: NextRequest) {
-  const value = request.cookies.get(demoCookie)?.value ?? "buyer-nusantara";
-  const id = isDemoAccountId(value) ? value : "buyer-nusantara";
+  const id = resolveAuthenticatedAccountId(request) ?? "buyer-nusantara";
   return { id, ...demoAccounts[id] };
 }

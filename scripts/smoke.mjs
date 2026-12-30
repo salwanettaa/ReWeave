@@ -11,7 +11,7 @@ export async function checkProductionServer(baseUrl) {
   assert.match(home.headers.get("content-type") ?? "", /text\/html/);
   const html = await home.text();
   assert.match(html, /<title>ReWeave/);
-  assert.match(html, /(?:Memuat workspace\.\.\.|Selamat datang di)/);
+  assert.match(html, /(?:Masuk ke ReWeave|Memuat workspace\.\.\.|Selamat datang di)/);
 
   const assetPath = html.match(/(?:src|href)="(\/_next\/static\/[^"?]+(?:\?[^\"]*)?)"/)?.[1];
   assert.ok(assetPath, "production homepage should reference a built static asset");
