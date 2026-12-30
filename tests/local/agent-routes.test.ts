@@ -10,6 +10,7 @@ import { POST as approve } from "../../src/app/api/deals/[id]/approvals/route";
 import { POST as offer } from "../../src/app/api/deals/[id]/offers/route";
 import { GET as detail } from "../../src/app/api/deals/[id]/route";
 import { GET as workspace } from "../../src/app/api/workspace/route";
+import { GET as analytics } from "../../src/app/api/analytics/route";
 import { db } from "../../src/lib/server/db";
 
 const producer = "producer-maju";
@@ -96,4 +97,76 @@ test("AT-02 through negotiation, manual intervention, dual approval and party pr
     }
     assert.equal((await db.dealRoom.findUniqueOrThrow({ where: { id: deal.id } })).status, "EXECUTED");
   }
+});
+
+test("AT-08/09/10: concurrent approvals serialize per deal and version", async t => {
+  assert.equal(process.env.DATABASE_URL, "postgresql://reweave_ci@127.0.0.1:55671/reweave_ci?schema=public");
+  const producerCompanyId = "44444444-4444-4444-8444-444444444444";
+  const buyerCompanyId = "11111111-1111-4111-8111-111111111111";
+  const listing = await db.wasteListing.create({ data: {
+    producerCompanyId, status: "ACTIVE", title: "Concurrent approvals", materialType: "Katun", composition: "Katun 60%",
+    quantity: 500, condition: "GRADE_B_MINOR_DEFECT", dimensionsForm: "Potongan", contamination: "Bersih",
+    availabilityDate: new Date("2099-01-01"), originCity: "Cimahi", askingPricePrivate: 5143, initialOfferPrice: 5800,
+  } });
+  t.after(async () => {
+    await db.dealRoom.deleteMany({ where: { listingId: listing.id } });
+    await db.wasteListing.delete({ where: { id: listing.id } });
+  });
+  t.after(() => db.$disconnect());
+  const metrics = async () => (await (await analytics(request(buyer))).json()).metrics;
+  const before = await metrics();
+  const results = new Map<string, number>();
+  for (let i = 0; i < 30; i++) {
+    const { id } = await db.dealRoom.create({ data: {
+      producerCompanyId, buyerCompanyId, listingId: listing.id, status: "MATCHED",
+      requirementId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    } });
+    const room = params(id);
+    const revise = (termsVersion: number) => offer(request(producer, {
+      termsVersion, unitPrice: 5300, rationale: "Inspeksi",
+    }), room);
+    assert.equal((await revise(0)).status, 200);
+    const sign = (account: string, termsVersion = 1) =>
+      approve(request(account, { decision: "APPROVED", termsVersion, acknowledged: true }), room);
+    if (i === 0) {
+      const duplicates = await Promise.all([sign(producer), sign(producer)]);
+      assert.deepEqual(duplicates.map(r => r.status).sort(), [200, 409]);
+      assert.match((await duplicates.find(r => r.status === 409)!.json()).error, /sudah memutuskan/);
+      assert.equal(await db.approval.count({ where: { dealId: id } }), 1);
+      assert.deepEqual(await metrics(), before);
+      assert.equal((await revise(1)).status, 200);
+      const stale = await sign(buyer);
+      assert.equal(stale.status, 409);
+      assert.match((await stale.json()).error, /Versi syarat/);
+      assert.equal((await db.approval.findFirstOrThrow({ where: { dealId: id } })).decision, "INVALIDATED");
+      assert.equal((await db.agreementDraft.findFirstOrThrow({ where: { dealId: id, termsVersion: 1 } })).status, "VOID");
+      assert.deepEqual(await metrics(), before);
+    }
+    const version = i === 0 ? 2 : 1;
+    const parties = i % 2 ? [buyer, producer] : [producer, buyer];
+    const responses = await Promise.all(parties.map(account => sign(account, version)));
+    const state = await db.dealRoom.findUniqueOrThrow({ where: { id }, include: {
+      approvals: { where: { termsVersion: version } }, agreementDrafts: { where: { termsVersion: version } },
+      economicSnapshots: true, offerVersions: true,
+    } });
+    const codes = await Promise.all(responses.map(async response => {
+      const body = await response.json();
+      return response.status + " " + (body.status ?? body.error);
+    }));
+    const key = [codes.sort().join(" + "), state.status, state.agreementDrafts[0].status, state.approvals.length].join(" / ");
+    results.set(key, (results.get(key) ?? 0) + 1);
+    assert.equal(state.currentTermsVersion, version);
+    assert.equal(state.economicSnapshots.length, version);
+    assert.equal(state.offerVersions.length, version);
+    assert.deepEqual(state.approvals.filter(a => a.decision === "APPROVED").map(a => a.companyId).sort(),
+      [buyerCompanyId, producerCompanyId]);
+    assert.equal((await sign(buyer, version)).status, 409);
+    assert.equal(await db.approval.count({ where: { dealId: id } }), version + 1);
+  }
+  t.diagnostic(JSON.stringify(Object.fromEntries(results)));
+  const after = await metrics();
+  assert.equal(after.executedDeals - before.executedDeals, 30);
+  assert.equal(after.materialDivertedKg - before.materialDivertedKg, 30 * 500);
+  assert.equal(after.buyerEstimatedSavings - before.buyerEstimatedSavings, 30 * 500 * (8000 - 5300 - 250 - 350));
+  assert.equal(results.get("200 EXECUTED + 200 PENDING_APPROVAL / EXECUTED / EXECUTED / 2"), 30);
 });
