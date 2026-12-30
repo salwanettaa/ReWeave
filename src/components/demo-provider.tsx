@@ -11,7 +11,7 @@ type DemoContextValue = {
   apiError: string;
   company: (typeof companies)[number];
   switchCompany: (id: string) => void;
-  refresh: () => Promise<boolean>;
+  refresh: (background?: boolean) => Promise<boolean>;
   addRequirement: (item: Requirement) => void;
   updateRequirement: (item: Requirement) => void;
   addListing: (item: Listing) => void;
@@ -54,13 +54,24 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const sessionVersion = useRef(0);
   const switchedTo = useRef<string | null>(null);
 
-  async function reloadWorkspace() {
+  const requestId = useRef(0);
+  const foreground = useRef(false);
+
+  async function reloadWorkspace(background = false) {
+    if (background && foreground.current) return false;
     if (switchedTo.current && switchedTo.current !== state.companyId) return false;
     const version = sessionVersion.current;
+    const request = ++requestId.current;
+    foreground.current = !background;
     const result = await fetchWorkspace();
-    if (version !== sessionVersion.current) return false;
+    if (version !== sessionVersion.current || request !== requestId.current) return false;
+    foreground.current = false;
+    if (background && !result.state) return false;
     if (result.state?.companyId === state.companyId) {
-      setState(result.state);
+      const incoming = result.state;
+      setState(current => current.deals.some(old =>
+        incoming.deals.some(next => next.id === old.id && next.termsVersion < old.termsVersion)
+      ) ? current : incoming);
       setDataMode("database");
       setApiError("");
       return true;
@@ -128,6 +139,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     company,
     switchCompany: (id) => {
       sessionVersion.current += 1;
+      foreground.current = false;
       switchedTo.current = id;
       setReady(false);
       setState((current) => dataMode === "database"

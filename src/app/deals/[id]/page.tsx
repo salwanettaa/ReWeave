@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -32,22 +32,54 @@ import {
   reviseDeal,
   rupiah,
 } from "@/lib/demo";
+import { dealEvidence, visibleCost, type Cost } from "@/lib/client/deal-review";
 import { apiRequest, errorMessage } from "@/lib/client/workspace-api";
 
 export default function DealDetailPage() {
   const params = useParams<{ id: string }>();
+  const { state } = useDemo();
+  const version = state.deals.find(item => item.id === params.id)?.termsVersion;
+  return <DealRoom key={JSON.stringify([state.companyId, params.id, version])} />;
+}
+
+function DealRoom() {
+  const params = useParams<{ id: string }>();
+  const [review, setReview] = useState<Cost>();
   const { state, company, updateDeal, dataMode, refresh } = useDemo();
   const apiMode = dataMode === "database";
   const [acknowledgedKey, setAcknowledgedKey] = useState("");
   const [manualPrice, setManualPrice] = useState("");
   const [running, setRunning] = useState(false);
-  const [handoff, setHandoff] = useState<{ id: string; reason: string } | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [actionError, setActionError] = useState("");
   const deal = state.deals.find((item) => item.id === params.id);
   const listing = state.listings.find((item) => item.id === deal?.listingId);
   const requirement = state.requirements.find((item) => item.id === deal?.requirementId);
   const buyer = companies.find((item) => item.id === requirement?.companyId);
+  const poll = useEffectEvent(() => refresh(true));
+  const watch = apiMode && !!deal && !["EXECUTED", "FAILED", "REJECTED"].includes(deal.status);
+  useEffect(() => {
+    if (!watch) return;
+    let pending = false;
+    async function check() {
+      if (pending || document.hidden) return;
+      pending = true;
+      try {
+        await poll();
+      } finally {
+        pending = false;
+      }
+    }
+    const timer = window.setInterval(check, 5000);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+    };
+  }, [watch, params.id, company.id]);
+
   if (!deal || !listing || !requirement || !buyer || (company.role === "buyer" && company.id !== buyer.id))
     return (
       <EmptyState
@@ -64,34 +96,25 @@ export default function DealDetailPage() {
   const isParty = company.id === buyer.id || company.role === "producer";
   const approvalKey = [deal.id, company.id, deal.termsVersion].join("/");
   const acknowledged = acknowledgedKey === approvalKey;
-  const needsHuman = deal.status === "NEEDS_HUMAN" || handoff?.id === deal.id;
-  const hasTerms = !needsHuman && deal.termsVersion > 0 && !!deal.agreedPrice;
+  const needsHuman = deal.status === "NEEDS_HUMAN";
+  const hasTerms = ["AGREED", "PENDING_APPROVAL", "EXECUTED", "REJECTED"].includes(deal.status) && deal.termsVersion > 0 && !!deal.agreedPrice;
   const approvedThis = company.role === "producer" ? deal.approvedProducer : deal.approvedBuyer;
-  const localCost = economics(listing, requirement, deal.agreedPrice ?? listing.askingPrice);
-  const cost = deal.economic
-    ? {
-        ...localCost,
-        quantity: deal.economic.quantity,
-        material: deal.economic.material,
-        logistics: deal.economic.logistics,
-        processing: deal.economic.processing,
-        landed: deal.economic.landed,
-        alternative: deal.economic.alternative ?? 0,
-        savings: deal.economic.savings ?? 0,
-      }
-    : localCost;
-  const match = matchListing(listing, requirement);
+  const evidence = dealEvidence(deal);
+  const snapshot = visibleCost(deal.economic, deal.termsVersion, company.role);
+  const manual = visibleCost(review, deal.termsVersion, company.role);
+  const counterPrice = deal.entries.find(entry => entry.tool.includes("submit_counter_offer"))?.price;
+  const demoPrice = deal.agreedPrice ?? counterPrice ?? listing.askingPrice;
+  const demoCost = apiMode ? undefined : { ...economics(listing, requirement, demoPrice), unitPrice: demoPrice };
+  const match = apiMode ? null : matchListing(listing, requirement);
   async function runNegotiation() {
     if (apiMode) {
       try {
         setRunning(true);
         setActionError("");
-        const result = await apiRequest<{ status: string; reason?: string }>(
+        await apiRequest(
           `/api/deals/${params.id}/agent-run`,
           { method: "POST" },
         );
-        if (result.status === "NEEDS_HUMAN")
-          setHandoff({ id: params.id, reason: result.reason || "Perlu penawaran manual." });
         if (!(await refresh())) throw new Error("Workspace gagal dimuat ulang.");
       } catch (error) {
         setActionError(errorMessage(error, "Negosiasi gagal dijalankan."));
@@ -151,7 +174,8 @@ export default function DealDetailPage() {
     if (apiMode) {
       try {
         setRunning(true);
-        await apiRequest(`/api/deals/${deal.id}/offers`, {
+        setReview(undefined);
+        const response = await fetch(`/api/deals/${deal.id}/offers`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -160,8 +184,13 @@ export default function DealDetailPage() {
             rationale: "Revisi harga diminta dalam Deal Room.",
           }),
         });
+        if (!response.ok) {
+          const body = await response.json().catch(() => null);
+          if (response.status === 409 && body?.costReview?.unitPrice === nextPrice)
+            setReview(body.costReview);
+          throw new Error(body?.error || "Tawaran gagal dikirim.");
+        }
         if (!(await refresh())) throw new Error("Workspace gagal dimuat ulang.");
-        setHandoff(null);
         setManualPrice("");
       } catch (error) {
         setActionError(errorMessage(error, "Revisi terms gagal disimpan."));
@@ -176,7 +205,7 @@ export default function DealDetailPage() {
     if (!deal?.agreedPrice || !listing || !requirement || !buyer) return;
     setDownloading(true);
     try {
-      const response = apiMode
+      const response = !demoCost
         ? await fetch(`/api/deals/${deal.id}/contract?version=${deal.termsVersion}`, { cache: "no-store" })
         : await fetch("/api/demo-draft", {
             method: "POST",
@@ -187,18 +216,26 @@ export default function DealDetailPage() {
               producer: "PT Tekstil Maju Jaya",
               buyer: buyer.name,
               material: listing.title,
-              quantity: cost.quantity,
+              quantity: demoCost.quantity,
               unitPrice: deal.agreedPrice,
-              materialValue: cost.material,
-              logistics: cost.logistics,
-              processing: cost.processing,
-              landed: cost.landed,
+              materialValue: demoCost.material,
+              logistics: demoCost.logistics,
+              processing: demoCost.processing,
+              landed: demoCost.landed,
               cityFrom: listing.city,
               cityTo: requirement.city,
             }),
           });
       if (!response.ok) throw new Error("Draft gagal dibuat.");
-      const url = URL.createObjectURL(await response.blob());
+      const pdf = await response.blob();
+      if (pdf.type.split(";")[0] !== "application/pdf" || await pdf.slice(0, 5).text() !== "%PDF-")
+        throw new Error("Respons bukan dokumen PDF.");
+      if (apiMode && evidence.hash) {
+        const digest = await crypto.subtle.digest("SHA-256", await pdf.arrayBuffer());
+        const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+        if (hex !== evidence.hash) throw new Error("PDF tidak sesuai dengan sidik dokumen versi ini.");
+      }
+      const url = URL.createObjectURL(pdf);
       const anchor = document.createElement("a");
       anchor.href = url;
       anchor.download = `${deal.id}-draft-v${deal.termsVersion}.pdf`;
@@ -261,10 +298,13 @@ export default function DealDetailPage() {
               </Badge>
             }
           />
+          {deal.status === "NEEDS_INFORMATION" && (
+            <p role="status">{deal.reason || "Perlu informasi tambahan."}</p>
+          )}
           {needsHuman && (
             <div className="review-fields">
               <p role="status">
-                {handoff?.reason || deal.reason || "Negosiasi memerlukan tinjauan manusia."}
+                {deal.reason || "Negosiasi memerlukan tinjauan manusia."}
               </p>
               {isParty && apiMode && (
                 <>
@@ -274,7 +314,12 @@ export default function DealDetailPage() {
                       type="number"
                       min="1"
                       value={manualPrice}
-                      onChange={(event) => setManualPrice(event.target.value)}
+                      disabled={running}
+                      onChange={(event) => {
+                        setReview(undefined);
+                        setActionError("");
+                        setManualPrice(event.target.value);
+                      }}
                     />
                   </label>
                   <button
@@ -316,7 +361,7 @@ export default function DealDetailPage() {
                   <div className="agent-message">
                     <div className="agent-meta">
                       <strong>{entry.agent}</strong>
-                      <small>Putaran {Math.min(index + 1, 3)}</small>
+                      <small>{apiMode ? `Pesan ${index + 1}` : `Putaran ${Math.min(index + 1, 3)}`}</small>
                     </div>
                     <p>{entry.text}</p>
                     {entry.price && <span className="offer-pill">Penawaran {rupiah(entry.price)}/kg</span>}
@@ -324,6 +369,11 @@ export default function DealDetailPage() {
                 </div>
               ))}
             </div>
+          )}
+          {apiMode && evidence.agreed && (
+            <p className="active-note">AGREED · Agen menyepakati syarat versi {deal.termsVersion}.
+              {deal.status === "PENDING_APPROVAL" && " PENDING_APPROVAL · Menunggu persetujuan kedua pihak."}
+            </p>
           )}
           {deal.status === "FAILED" && (
             <div className="failure-note">
@@ -339,14 +389,14 @@ export default function DealDetailPage() {
               <span>
                 <FileText size={16} /> Tool execution log
               </span>
-              <Badge tone="neutral">Simulasi · {deal.entries.length} langkah</Badge>
+              <Badge tone="neutral">{apiMode ? "API" : "Simulasi"} · {deal.entries.length} langkah</Badge>
             </div>
             {deal.entries.map((entry, index) => (
               <div className="tool-row" key={`tool-${index}`}>
                 <span className="tool-index">{String(index + 1).padStart(2, "0")}</span>
                 <span>
                   <strong>{entry.tool}</strong>
-                  <small>{entry.agent} · kalkulasi lokal</small>
+                  <small>{entry.agent}{!apiMode && " · kalkulasi lokal"}</small>
                 </span>
                 <CheckCircle2 size={15} />
               </div>
@@ -358,57 +408,23 @@ export default function DealDetailPage() {
             <SectionHeading
               kicker="DETERMINISTIC ENGINE"
               title="Rincian ekonomi"
-              description="Tarif sintetis v1 · angka dihitung dari input demo."
+              description={apiMode ? "Data dari workspace" : "Tarif sintetis v1"}
             />
-            {hasTerms ? (
+            {manual && (
+              <section role="status">
+                <h3>Tawaran ditolak · belum tersimpan sebagai syarat</h3>
+                <CostRows cost={manual} />
+              </section>
+            )}
+            {snapshot && apiMode ? (
               <>
-                <div className="econ-row">
-                  <span>
-                    Material ({number(cost.quantity)} kg × {rupiah(deal.agreedPrice ?? listing.askingPrice)})
-                  </span>
-                  <strong>{rupiah(cost.material)}</strong>
-                </div>
-                <div className="econ-row">
-                  <span>Logistik · {cost.route.label}</span>
-                  <strong>{rupiah(cost.logistics)}</strong>
-                </div>
-                <div className="econ-row">
-                  <span>Sortir / proses tambahan</span>
-                  <strong>{rupiah(cost.processing)}</strong>
-                </div>
-                <div className="econ-total">
-                  <span>Total landed cost</span>
-                  <strong>{rupiah(cost.landed)}</strong>
-                </div>
-                {company.role === "buyer" ? (
-                  <>
-                    <div className="econ-compare">
-                      <span>Supplier pembanding</span>
-                      <strong>{rupiah(cost.alternative)}</strong>
-                    </div>
-                    <div className={`savings-box ${cost.savings < 0 ? "negative" : ""}`}>
-                      <span>
-                        <Leaf size={16} /> Estimasi penghematan
-                      </span>
-                      <strong>{rupiah(cost.savings)}</strong>
-                      <small>
-                        {cost.savings >= 0
-                          ? "Lebih hemat dari alternatif"
-                          : "Tidak ekonomis terhadap alternatif"}
-                      </small>
-                    </div>
-                  </>
-                ) : (
-                  deal.economic?.producerNetBenefit !== undefined && (
-                    <div className="econ-compare">
-                      <span>Manfaat bersih Producer</span>
-                      <strong>{rupiah(deal.economic.producerNetBenefit)}</strong>
-                    </div>
-                  )
-                )}
+                <h3>{deal.termsVersion === 0 ? "Tinjauan biaya awal" : "Snapshot ekonomi"} · versi {deal.termsVersion}</h3>
+                <CostRows cost={snapshot} />
               </>
+            ) : demoCost && (hasTerms || (deal.status === "FAILED" && counterPrice != null)) ? (
+              <CostRows cost={company.role === "buyer" ? demoCost : { ...demoCost, alternative: undefined, savings: undefined }} />
             ) : (
-              <p>Menunggu kesepakatan harga.</p>
+              <p>Rincian biaya belum tersedia.</p>
             )}
             {company.role === "producer" && (
               <p className="private-note">
@@ -497,12 +513,19 @@ export default function DealDetailPage() {
                     telah diperbarui.
                   </div>
                 )}
+                {apiMode && (
+                  <p className="draft-disclaimer" style={{ overflowWrap: "anywhere" }}>
+                    {evidence.hash
+                      ? `PDF tersimpan menurut server · versi ${deal.termsVersion} · SHA-256 ${evidence.hash}`
+                      : "Penyimpanan PDF versi ini belum terkonfirmasi."}
+                  </p>
+                )}
                 <div className="draft-actions">
-                  <button className="text-link" disabled={downloading} onClick={downloadDraft}>
+                  <button className="text-link" disabled={downloading || evidence.voided} onClick={downloadDraft}>
                     <Download size={15} /> {downloading ? "Membuat PDF..." : "Unduh draft MoU/PO"}
                   </button>
                   {deal.status === "PENDING_APPROVAL" && (
-                    <button className="text-link subtle" onClick={revise}>
+                    <button className="text-link subtle" disabled={running} onClick={revise}>
                       <RefreshCw size={14} /> Revisi harga −Rp100
                     </button>
                   )}
@@ -521,11 +544,38 @@ export default function DealDetailPage() {
           <div className="quality-note">
             <ShieldCheck size={17} />
             <span>
-              Skor kecocokan {match.score}/100 hanya alat bantu prioritas. Kualitas fisik belum diverifikasi.
+              {match && `Skor kecocokan ${match.score}/100 hanya alat bantu prioritas. `} Kualitas fisik belum diverifikasi.
             </span>
           </div>
         </aside>
       </div>
     </div>
+  );
+}
+
+function CostRows({ cost }: { cost: Cost }) {
+  const { quantity, unitPrice, material, logistics, processing, landed, alternative, savings, producerNetBenefit } = cost;
+  return (
+    <>
+      <div className="econ-row">
+        <span>Material ({number(quantity)} kg × {rupiah(unitPrice)})</span>
+        <strong>{rupiah(material)}</strong>
+      </div>
+      <div className="econ-row"><span>Logistik</span><strong>{rupiah(logistics)}</strong></div>
+      <div className="econ-row"><span>Sortir / proses tambahan</span><strong>{rupiah(processing)}</strong></div>
+      <div className="econ-total"><span>Total landed cost</span><strong>{rupiah(landed)}</strong></div>
+      {alternative != null && (
+        <div className="econ-compare"><span>Supplier pembanding</span><strong>{rupiah(alternative)}</strong></div>
+      )}
+      {alternative != null && savings != null && (
+        <div className={`savings-box ${savings < 0 ? "negative" : ""}`}>
+          <span><Leaf size={16} /> {savings < 0 ? "Lebih mahal dari alternatif" : "Estimasi penghematan"}</span>
+          <strong>{rupiah(Math.abs(savings))}</strong>
+        </div>
+      )}
+      {producerNetBenefit != null && (
+        <div className="econ-compare"><span>Manfaat bersih Producer</span><strong>{rupiah(producerNetBenefit)}</strong></div>
+      )}
+    </>
   );
 }
