@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   if (!databaseAvailable()) return Response.json({ error: "Database belum dikonfigurasi." }, { status: 503 });
   const { where } = dealPartyWhere(request);
   const deals = await db.dealRoom.findMany({ where, orderBy: { updatedAt: "desc" }, include: { listing: { select: { title: true, quantity: true, originCity: true } }, producerCompany: { select: { name: true } }, buyerCompany: { select: { name: true } } } });
-  return Response.json({ deals });
+  return Response.json({ deals }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: NextRequest) {

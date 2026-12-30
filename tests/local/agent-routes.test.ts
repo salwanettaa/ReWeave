@@ -11,6 +11,9 @@ import { POST as offer } from "../../src/app/api/deals/[id]/offers/route";
 import { GET as detail } from "../../src/app/api/deals/[id]/route";
 import { GET as workspace } from "../../src/app/api/workspace/route";
 import { GET as analytics } from "../../src/app/api/analytics/route";
+import { GET as listDeals } from "../../src/app/api/deals/route";
+import { GET as context, POST as switchAccount } from "../../src/app/api/demo-context/route";
+import { demoAccounts, demoCookie, type DemoAccountId } from "../../src/lib/server/demo-context";
 import { db } from "../../src/lib/server/db";
 
 const producer = "producer-maju";
@@ -27,6 +30,88 @@ const upload = (name: string, text: string, account = producer) => {
 };
 
 // Run with node --import tsx --test tests/local/*.test.ts on a disposable seeded cluster.
+test("analytics and workspace follow the same demo cookie across account switches", async t => {
+  assert.equal(process.env.DATABASE_URL, "postgresql://reweave_ci@127.0.0.1:55671/reweave_ci?schema=public");
+  const producerCompanyId = demoAccounts[producer].companyId;
+  const listing = await db.wasteListing.create({ data: {
+    producerCompanyId, status: "ACTIVE", title: "Analytics", materialType: "Katun", composition: "Katun 60%",
+    quantity: 500, condition: "GRADE_B_MINOR_DEFECT", dimensionsForm: "Potongan", contamination: "Bersih",
+    availabilityDate: new Date("2099-01-01"), originCity: "Cimahi", askingPricePrivate: 5143, initialOfferPrice: 5800,
+  } });
+  const listingId = listing.id;
+  t.after(async () => {
+    await db.dealRoom.deleteMany({ where: { listingId } });
+    await db.wasteListing.delete({ where: { id: listingId } });
+    await db.$disconnect();
+  });
+  async function fixture(id: DemoAccountId, quantity: number, status: "EXECUTED" | "MATCHED") {
+    const buyerCompanyId = demoAccounts[id].companyId;
+    const requirement = await db.materialRequirement.findFirstOrThrow({ where: { buyerCompanyId } });
+    const deal = await db.dealRoom.create({ data: {
+      listingId, producerCompanyId, buyerCompanyId, requirementId: requirement.id, status, currentTermsVersion: 2,
+      offerVersions: { create: [1, 2].map(version => ({
+        version, proposerRole: "BUYER_AGENT" as const, unitPrice: 10, quantity, processingCost: 0,
+        qualityTerms: "A", deliveryTerms: "local", rationale: "test",
+      })) },
+    } });
+    await db.economicSnapshot.createMany({ data: [1, 2].map(termsVersion => ({
+      dealId: deal.id, termsVersion, tariffVersion: "test", quantity: termsVersion === 2 ? quantity : 999,
+      unitPrice: 10, materialValue: quantity * 10, logisticsCost: 0, processingCost: 0,
+      buyerLandedCost: quantity * 10, buyerEstimatedSavings: quantity * 2, producerNetBenefit: quantity * 3,
+    })) });
+    return deal.id;
+  }
+  const first = await fixture(buyer, 40, "EXECUTED");
+  const second = await fixture("buyer-sofa", 60, "EXECUTED");
+  const pending = await fixture(buyer, 90, "MATCHED");
+  let cookie = "";
+  async function verify(id: DemoAccountId, ids: string[], kg: number) {
+    const get = (path: string) => new NextRequest("http://localhost/api/" + path + "?companyId=producer-maju", {
+      headers: { cookie },
+    });
+    const identity = context(get("demo-context"));
+    assert.deepEqual(await identity.json(), { id, ...demoAccounts[id] });
+    assert.equal(identity.headers.has("set-cookie"), false);
+    const stateResponse = await workspace(get("workspace"));
+    const list = await listDeals(get("deals"));
+    const room = await detail(get("deals/" + first), params(first));
+    const totals = await analytics(get("analytics"));
+    for (const response of [identity, stateResponse, list, room, totals]) {
+      assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+    }
+    assert.equal(room.status, ids.includes(first) ? 200 : 404);
+    const { state } = await stateResponse.json();
+    assert.equal(state.companyId, id);
+    for (const rows of [state.deals, (await list.json()).deals]) {
+      assert.deepEqual(rows.map((row: { id: string }) => row.id).sort(), [...ids].sort());
+    }
+    const executed = state.deals.filter((row: { status: string }) => row.status === "EXECUTED");
+    assert.equal(executed.length, ids.filter(key => key !== pending).length);
+    assert.equal(executed.reduce((sum: number, row: { economic: { quantity: number } }) => sum + row.economic.quantity, 0), kg);
+    assert.deepEqual(await totals.json(), { metrics: {
+      executedDeals: executed.length, materialDivertedKg: kg,
+      ...(id === producer ? { producerNetBenefit: kg * 3 } : { buyerEstimatedSavings: kg * 2 }),
+    } });
+  }
+  await verify(buyer, [first, pending], 40);
+  for (const [id, ids, kg] of [
+    [producer, [first, second, pending], 100], ["buyer-kreasi", [], 0],
+    ["buyer-sofa", [second], 60], [buyer, [first, pending], 40],
+  ] as const) {
+    const result = await switchAccount(request(buyer, { companyId: id }));
+    assert.equal(result.status, 200);
+    assert.deepEqual(await result.json(), { id, ...demoAccounts[id] });
+    cookie = result.headers.get("set-cookie")!.split(";")[0];
+    assert.equal(cookie, demoCookie + "=" + id);
+    await verify(id, [...ids], kg);
+  }
+  const invalid = await switchAccount(request(buyer, { companyId: "invalid" }));
+  assert.equal(invalid.status, 400);
+  assert.equal(invalid.headers.has("set-cookie"), false);
+  cookie = demoCookie + "=invalid";
+  await verify(buyer, [first, pending], 40);
+});
+
 test("AT-02 through negotiation, manual intervention, dual approval and party projections", async t => {
   assert.equal(process.env.DATABASE_URL, "postgresql://reweave_ci@127.0.0.1:55671/reweave_ci?schema=public");
   t.after(() => db.$disconnect());
@@ -75,8 +160,17 @@ test("AT-02 through negotiation, manual intervention, dual approval and party pr
     assert.doesNotMatch(JSON.stringify(result), /5143|6500/);
     if (!data) {
       assert.equal(result.status, "NEEDS_HUMAN");
-      const state = (await (await workspace(request(buyer))).json()).state;
-      assert.equal(state.deals.find((d: { id: string }) => d.id === deal.id).status, "NEEDS_HUMAN");
+      assert.equal(result.reason, "Batas putaran negosiasi tercapai.");
+      for (const id of [buyer, buyer, producer, producer]) {
+        const reload = await workspace(new NextRequest("http://localhost/api/workspace", {
+          headers: { cookie: demoCookie + "=" + id },
+        }));
+        assert.equal(reload.status, 200);
+        const { state } = await reload.json();
+        const saved = state.deals.find((d: { id: string }) => d.id === deal.id);
+        assert.equal(saved.status, "NEEDS_HUMAN");
+        assert.equal(saved.reason, result.reason);
+      }
       const manual = await offer(request(producer, { termsVersion: 0, unitPrice: 5300, rationale: "Inspeksi" }), room);
       assert.equal(manual.status, 200);
     } else {

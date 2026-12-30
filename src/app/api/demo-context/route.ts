@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { activeDemoAccount, demoAccounts, demoCookie, isDemoAccountId } from "@/lib/server/demo-context";
 
-export function GET(request: NextRequest) { return NextResponse.json(activeDemoAccount(request)); }
+export function GET(request: NextRequest) {
+  return NextResponse.json(activeDemoAccount(request), { headers: { "Cache-Control": "private, no-store" } });
+}
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);

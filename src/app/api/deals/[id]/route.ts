@@ -9,7 +9,8 @@ function omitKeys<T extends object, K extends keyof T>(value: T, keys: readonly 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!databaseAvailable()) return Response.json({ error: "Database belum dikonfigurasi." }, { status: 503 });
   const { account, deal } = await getPartyDeal(request, (await params).id);
-  if (!deal) return Response.json({ error: "Deal tidak ditemukan." }, { status: 404 });
+  const headers = { "Cache-Control": "private, no-store" };
+  if (!deal) return Response.json({ error: "Deal tidak ditemukan." }, { status: 404, headers });
   // Earlier runs also stored buyer savings in log JSON. Project only public fields.
   const projectLog = (value: unknown) => {
     if (!value || typeof value !== "object") return {};
@@ -29,5 +30,5 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const requirement = account.role === "buyer"
     ? deal.requirement
     : omitKeys(deal.requirement, ["maxPricePrivate", "comparableAlternativeUnitCost"]);
-  return Response.json({ deal: { ...deal, listing, requirement, economicSnapshots, toolLogs } });
+  return Response.json({ deal: { ...deal, listing, requirement, economicSnapshots, toolLogs } }, { headers });
 }

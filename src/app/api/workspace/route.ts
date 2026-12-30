@@ -1,7 +1,8 @@
 import type { NextRequest } from "next/server";
 import type { AgentEntry, Deal, Listing, Requirement } from "@/lib/demo";
 import { db, databaseAvailable } from "@/lib/server/db";
-import { activeDemoAccount, demoAccounts } from "@/lib/server/demo-context";
+import { demoAccounts } from "@/lib/server/demo-context";
+import { dealPartyWhere } from "@/lib/server/deal-access";
 
 export const runtime = "nodejs";
 
@@ -133,7 +134,7 @@ function mapDeal(row: {
 
 export async function GET(request: NextRequest) {
   if (!databaseAvailable()) return Response.json({ error: "Database belum dikonfigurasi." }, { status: 503 });
-  const account = activeDemoAccount(request);
+  const { account, where } = dealPartyWhere(request);
   const isBuyer = account.role === "buyer";
   const [ownedRequirements, ownedListings, publicRequirements, publicListings, deals] = await Promise.all([
     isBuyer ? db.materialRequirement.findMany({ where: { buyerCompanyId: account.companyId }, orderBy: { createdAt: "desc" } }) : Promise.resolve([]),
@@ -141,7 +142,7 @@ export async function GET(request: NextRequest) {
     isBuyer ? Promise.resolve([]) : db.materialRequirement.findMany({ where: { status: "ACTIVE" }, orderBy: { createdAt: "desc" } }),
     isBuyer ? db.wasteListing.findMany({ where: { status: "ACTIVE" }, orderBy: { createdAt: "desc" } }) : Promise.resolve([]),
     db.dealRoom.findMany({
-      where: isBuyer ? { buyerCompanyId: account.companyId } : { producerCompanyId: account.companyId },
+      where,
       orderBy: { updatedAt: "desc" },
       include: {
         listing: { include: { documents: { select: { fileName: true, fieldConfidence: true } } } },

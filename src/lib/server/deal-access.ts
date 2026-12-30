@@ -4,7 +4,10 @@ import { activeDemoAccount } from "@/lib/server/demo-context";
 
 export function dealPartyWhere(request: NextRequest) {
   const account = activeDemoAccount(request);
-  return { account, where: { OR: [{ producerCompanyId: account.companyId }, { buyerCompanyId: account.companyId }] } };
+  const where = account.role === "buyer"
+    ? { buyerCompanyId: account.companyId }
+    : { producerCompanyId: account.companyId };
+  return { account, where };
 }
 
 export async function getPartyDeal(request: NextRequest, id: string) {
