@@ -22,6 +22,10 @@ export type Deal = {
   id: string; listingId: string; requirementId: string; status: DealStatus;
   termsVersion: number; agreedPrice?: number; approvedProducer: boolean; approvedBuyer: boolean;
   entries: AgentEntry[]; reason?: string;
+  economic?: {
+    quantity: number; unitPrice: number; material: number; logistics: number; processing: number; landed: number;
+    alternative?: number | null; savings?: number | null; producerNetBenefit?: number;
+  };
 };
 export type DemoState = { companyId: string; requirements: Requirement[]; listings: Listing[]; deals: Deal[] };
 

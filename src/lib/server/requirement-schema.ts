@@ -1,4 +1,4 @@
-import { MaterialCondition, RequirementStatus } from "@prisma/client";
+import { MaterialCondition, RequirementStatus } from "@/generated/prisma/client";
 import { z } from "zod";
 
 const requirementFields = z.object({
@@ -14,6 +14,7 @@ const requirementFields = z.object({
   destinationCity: z.string().trim().min(2).max(100),
   deliveryRadiusKm: z.number().int().positive().max(2000),
   processingCapability: z.string().trim().min(2).max(250),
+  processingCostPerKg: z.number().int().nonnegative().default(0),
   comparableAlternativeUnitCost: z.number().int().positive().nullable().optional(),
 });
 

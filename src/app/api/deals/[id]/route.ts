@@ -3,9 +3,21 @@ import { databaseAvailable } from "@/lib/server/db";
 import { getPartyDeal } from "@/lib/server/deal-access";
 
 export const runtime = "nodejs";
+function omitKeys<T extends object, K extends keyof T>(value: T, keys: readonly K[]): Omit<T, K> {
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key as K))) as Omit<T, K>;
+}
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!databaseAvailable()) return Response.json({ error: "Database belum dikonfigurasi." }, { status: 503 });
-  const { deal } = await getPartyDeal(request, (await params).id);
+  const { account, deal } = await getPartyDeal(request, (await params).id);
   if (!deal) return Response.json({ error: "Deal tidak ditemukan." }, { status: 404 });
-  return Response.json({ deal });
+  const economicSnapshots = deal.economicSnapshots.map((snapshot) => account.role === "buyer"
+    ? omitKeys(snapshot, ["producerNetBenefit"])
+    : omitKeys(snapshot, ["comparableAlternativeCost", "buyerEstimatedSavings"]));
+  const listing = account.role === "producer"
+    ? deal.listing
+    : omitKeys(deal.listing, ["askingPricePrivate", "preparationCost", "disposalCostSaved"]);
+  const requirement = account.role === "buyer"
+    ? deal.requirement
+    : omitKeys(deal.requirement, ["maxPricePrivate", "comparableAlternativeUnitCost"]);
+  return Response.json({ deal: { ...deal, listing, requirement, economicSnapshots } });
 }

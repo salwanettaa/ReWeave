@@ -1,11 +1,11 @@
 import type { NextRequest } from "next/server";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { z } from "zod";
 import { db, databaseAvailable } from "@/lib/server/db";
 import { activeDemoAccount } from "@/lib/server/demo-context";
 
 export const runtime = "nodejs";
-const decisionInput = z.object({ decision: z.enum(["APPROVED", "REJECTED"]), termsVersion: z.number().int().positive(), acknowledged: z.literal(true) });
+const decisionInput = z.object({ decision: z.enum(["APPROVED", "REJECTED"]), termsVersion: z.number().int().positive(), acknowledged: z.boolean() }).refine((value) => value.decision === "REJECTED" || value.acknowledged, { message: "Syarat wajib diakui sebelum menyetujui." });
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!databaseAvailable()) return Response.json({ error: "Database belum dikonfigurasi." }, { status: 503 });

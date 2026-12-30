@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpRight, LockKeyhole, MapPin, Package, PauseCircle, Pencil, PlayCircle, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, EmptyState, SectionHeading, StatusBadge } from "@/components/demo-ui";
-import { matchListing, number, rupiah, type Requirement } from "@/lib/demo";
+import { matchListing, number, rupiah, type Listing, type Requirement } from "@/lib/demo";
+import { apiRequest, errorMessage, requirementPayload } from "@/lib/client/workspace-api";
 
 type RequirementForm = Pick<Requirement, "title" | "material" | "composition" | "acceptedAlternatives" | "cottonMinPct" | "cottonMaxPct" | "minQty" | "maxQty" | "condition" | "city" | "radius" | "maxPrice" | "alternativePrice" | "processing">;
 
@@ -15,15 +16,36 @@ function emptyForm(city: string): RequirementForm {
 }
 
 export default function RequirementsPage() {
-  const { state, company, addRequirement, updateRequirement, addDeal } = useDemo();
+  const { state, company, addRequirement, updateRequirement, addDeal, dataMode, refresh } = useDemo();
+  const apiMode = dataMode === "database";
   const router = useRouter();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [form, setForm] = useState<RequirementForm>(() => emptyForm(company.city));
   const [formError, setFormError] = useState("");
+  const [discovery, setDiscovery] = useState<{ id: string; items: Array<{ listing: Listing; score: number; dimensions: { material: number; quality: number; quantity: number; economic: number; logistics: number }; gaps: string[] }>; error?: string } | null>(null);
   const mine = state.requirements.filter((item) => item.companyId === company.id);
   const selected = mine.find((item) => item.id === selectedId);
+
+  const selectedRequirementId = selected?.id;
+  const selectedRequirementStatus = selected?.status;
+  useEffect(() => {
+    if (!apiMode || !selectedRequirementId || selectedRequirementStatus !== "ACTIVE") return;
+    let cancelled = false;
+    void apiRequest<{ candidates: Array<{ listingId: string; title: string; materialType: string; quantity: number; condition: string; originCity: string; initialOfferPrice: number; score: number; breakdown: { material: number; quality: number; quantity: number; economic: number; logistics: number }; gaps: string[] }> }>(`/api/requirements/${selectedRequirementId}/discover`, { method: "POST" })
+      .then(({ candidates }) => {
+        if (cancelled) return;
+        setDiscovery({ id: selectedRequirementId, items: candidates.map((candidate) => ({
+          listing: { id: candidate.listingId, title: candidate.title, material: candidate.materialType, composition: "Komposisi tercatat di database", quantity: candidate.quantity, condition: candidate.condition === "GRADE_A_NEW_OFFCUT" ? "Grade A" : candidate.condition === "NEEDS_SORTING" ? "Grade C" : "Baik / minor sort", city: candidate.originCity, askingPrice: candidate.initialOfferPrice, status: "ACTIVE", source: "Server matching", confidence: 100, contamination: "Periksa saat inspeksi" },
+          score: candidate.score,
+          dimensions: candidate.breakdown,
+          gaps: candidate.gaps,
+        })) });
+      })
+      .catch((error) => { if (!cancelled) setDiscovery({ id: selectedRequirementId, items: [], error: errorMessage(error, "Matching gagal dijalankan.") }); });
+    return () => { cancelled = true; };
+  }, [apiMode, selectedRequirementId, selectedRequirementStatus]);
 
   function openCreate() {
     setEditingId(null);
@@ -39,7 +61,7 @@ export default function RequirementsPage() {
     setShowForm(true);
   }
 
-  function save() {
+  async function save() {
     if (!form.title.trim() || !form.material.trim() || !form.composition.trim() || !form.condition.trim() || !form.city.trim()) {
       setFormError("Lengkapi semua spesifikasi dan lokasi.");
       return;
@@ -55,21 +77,49 @@ export default function RequirementsPage() {
     if (editingId) {
       const original = mine.find((item) => item.id === editingId);
       if (!original) return;
-      updateRequirement({ ...original, ...form });
+      if (apiMode) {
+        try {
+          await apiRequest(`/api/requirements/${original.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(requirementPayload({ ...original, ...form })) });
+          if (!await refresh()) throw new Error("Perubahan tersimpan, tetapi data workspace gagal dimuat ulang.");
+        } catch (error) { setFormError(errorMessage(error, "Kebutuhan gagal disimpan.")); return; }
+      } else updateRequirement({ ...original, ...form });
       setSelectedId(original.id);
     } else {
       const item: Requirement = { ...form, id: `REQ-${state.requirements.length + 1}`, companyId: company.id, status: "ACTIVE" };
-      addRequirement(item);
-      setSelectedId(item.id);
+      if (apiMode) {
+        try {
+          const result = await apiRequest<{ requirement: { id: string } }>("/api/requirements", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(requirementPayload(item)) });
+          if (!await refresh()) throw new Error("Kebutuhan tersimpan, tetapi data workspace gagal dimuat ulang.");
+          setSelectedId(result.requirement.id);
+        } catch (error) { setFormError(errorMessage(error, "Kebutuhan gagal disimpan.")); return; }
+      } else {
+        addRequirement(item);
+        setSelectedId(item.id);
+      }
     }
     setShowForm(false);
   }
 
-  function toggleStatus(item: Requirement) {
-    updateRequirement({ ...item, status: item.status === "ACTIVE" ? "PAUSED" : "ACTIVE" });
+  async function toggleStatus(item: Requirement) {
+    const nextStatus = item.status === "ACTIVE" ? "PAUSED" : "ACTIVE";
+    if (apiMode) {
+      try {
+        await apiRequest(`/api/requirements/${item.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: nextStatus }) });
+        await refresh();
+      } catch (error) { setFormError(errorMessage(error, "Status kebutuhan gagal diubah.")); }
+      return;
+    }
+    updateRequirement({ ...item, status: nextStatus });
   }
 
-  function openDeal(listingId: string, requirementId: string) {
+  async function openDeal(listingId: string, requirementId: string) {
+    if (apiMode) {
+      try {
+        const result = await apiRequest<{ deal: { id: string } }>("/api/deals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ listingId, requirementId }) });
+        router.push(`/deals/${result.deal.id}`);
+      } catch (error) { setFormError(errorMessage(error, "Deal room gagal dibuat.")); }
+      return;
+    }
     const requirement = mine.find((item) => item.id === requirementId);
     const listing = state.listings.find((item) => item.id === listingId);
     if (!requirement || !listing || !matchListing(listing, requirement).eligible) return;
@@ -80,7 +130,14 @@ export default function RequirementsPage() {
     router.push(`/deals/${id}`);
   }
 
-  const candidates = selected?.status === "ACTIVE" ? state.listings.filter((listing) => matchListing(listing, selected).eligible) : [];
+  const currentDiscovery = selected && discovery?.id === selected.id ? discovery : null;
+  const matchingLoading = apiMode && selected?.status === "ACTIVE" && !currentDiscovery;
+  const candidates = selected?.status === "ACTIVE"
+    ? apiMode ? currentDiscovery?.items ?? [] : state.listings.map((listing) => {
+      const result = matchListing(listing, selected);
+      return { listing, score: result.score, dimensions: result.dimensions, gaps: result.gaps, eligible: result.eligible };
+    }).filter((item) => item.eligible)
+    : [];
 
   return <div className="page-stack">
     <div className="page-title-row">
@@ -116,14 +173,15 @@ export default function RequirementsPage() {
           <SectionHeading kicker="MATCHING ENGINE" title={selected ? "Kandidat pasokan" : "Temukan pasokan"} description={selected ? `Untuk ${selected.title}` : "Pilih satu kebutuhan untuk mencari listing yang sudah dikonfirmasi."} />
           {!selected ? <div className="match-placeholder"><span><Search size={28} /></span><p>Hasil matching akan muncul di sini lengkap dengan skor dan alasan.</p></div> : selected.status === "PAUSED" ?
             <EmptyState icon={<PauseCircle size={24} />} title="Kebutuhan sedang dijeda" description="Aktifkan kembali kebutuhan ini agar listing baru dapat dicocokkan. Deal yang sudah dibuat tetap tersedia." action={<button className="button button-primary" onClick={() => toggleStatus(selected)}><PlayCircle size={16} /> Aktifkan kebutuhan</button>} /> :
-            <div className="candidate-list">{candidates.length === 0 ? <EmptyState icon={<SlidersHorizontal size={24} />} title="Belum ada pasokan cocok" description="Listing harus aktif dan lolos jenis material, volume, serta radius. Coba unggah Sample A dari akun Producer." action={<Link href="/listings" className="text-link">Lihat material sisa <ArrowUpRight size={15} /></Link>} /> : candidates.map((listing) => { const match = matchListing(listing, selected); return <div className="candidate-card" key={listing.id}>
-              <div className="candidate-header"><span className="candidate-score">{match.score}<small>/100</small></span><Badge tone="green">Lolos hard filter</Badge></div>
+            <>{currentDiscovery?.error && <p className="form-error" role="alert">{currentDiscovery.error}</p>}
+            {matchingLoading ? <div className="match-placeholder"><span><Search size={25} /></span><p>Mencari listing aktif lewat matching API…</p></div> : <div className="candidate-list">{candidates.length === 0 ? <EmptyState icon={<SlidersHorizontal size={24} />} title="Belum ada pasokan cocok" description="Listing harus aktif dan lolos jenis material, volume, serta radius. Coba unggah Sample A dari akun Producer." action={<Link href="/listings" className="text-link">Lihat material sisa <ArrowUpRight size={15} /></Link>} /> : candidates.map(({ listing, score, dimensions, gaps }) => <div className="candidate-card" key={listing.id}>
+              <div className="candidate-header"><span className="candidate-score">{score}<small>/100</small></span><Badge tone="green">Lolos hard filter</Badge></div>
               <h3>{listing.title}</h3><p>{number(listing.quantity)} kg · {listing.city} · {listing.condition}</p>
-              <div className="score-rail"><i style={{ width: `${match.score}%` }} /></div>
-              <div className="score-labels"><span>Material {match.dimensions.material}/30</span><span>Kualitas {match.dimensions.quality}/25</span><span>Volume {match.dimensions.quantity}/15</span><span>Ekonomi {match.dimensions.economic}/20</span><span>Logistik {match.dimensions.logistics}/10</span></div>
-              <small className="candidate-note">{match.gaps.length ? `${match.gaps.join(" · ")}. ` : ""}Kualitas fisik belum diverifikasi. Tarif rute sintetis.</small>
+              <div className="score-rail"><i style={{ width: `${score}%` }} /></div>
+              <div className="score-labels"><span>Material {dimensions.material}/30</span><span>Kualitas {dimensions.quality}/25</span><span>Volume {dimensions.quantity}/15</span><span>Ekonomi {dimensions.economic}/20</span><span>Logistik {dimensions.logistics}/10</span></div>
+              <small className="candidate-note">{gaps.length ? `${gaps.join(" · ")}. ` : ""}Kualitas fisik belum diverifikasi. {apiMode ? "Skor dihitung server." : "Tarif rute sintetis."}</small>
               <button className="button button-primary full" onClick={() => openDeal(listing.id, selected.id)}>Buka Deal Room <ArrowUpRight size={16} /></button>
-            </div>; })}</div>}
+            </div>)}</div>}</>}
         </aside>
       </div>}
     {showForm && <div className="modal-backdrop" onMouseDown={() => setShowForm(false)}><div className="modal" onMouseDown={(event) => event.stopPropagation()}>

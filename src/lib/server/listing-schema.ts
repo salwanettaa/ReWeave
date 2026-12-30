@@ -1,7 +1,7 @@
-import { MaterialCondition } from "@prisma/client";
+import { MaterialCondition } from "@/generated/prisma/client";
 import { z } from "zod";
 
-export const listingInput = z.object({
+const listingFields = z.object({
   title: z.string().trim().min(3).max(160),
   materialType: z.string().trim().min(2).max(100),
   composition: z.string().trim().min(3).max(160),
@@ -16,4 +16,7 @@ export const listingInput = z.object({
   initialOfferPrice: z.number().int().positive(),
   preparationCost: z.number().int().nonnegative().default(0),
   disposalCostSaved: z.number().int().nonnegative().default(0),
-}).refine((value) => value.askingPricePrivate <= value.initialOfferPrice, { message: "Harga awal harus di atas batas privat Producer." });
+});
+
+export const listingInput = listingFields.refine((value) => value.askingPricePrivate <= value.initialOfferPrice, { message: "Harga awal harus di atas batas privat Producer." });
+export const listingPatch = listingFields.partial().refine((value) => Object.keys(value).length > 0, { message: "Tidak ada field listing yang diubah." });
