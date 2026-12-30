@@ -149,6 +149,7 @@ test("AT-08/09/10: concurrent approvals serialize per deal and version", async t
       approvals: { where: { termsVersion: version } }, agreementDrafts: { where: { termsVersion: version } },
       economicSnapshots: true, offerVersions: true,
     } });
+    for (const response of responses) assert.match(response.headers.get("content-type") ?? "", /application\/json/);
     const codes = await Promise.all(responses.map(async response => {
       const body = await response.json();
       return response.status + " " + (body.status ?? body.error);
