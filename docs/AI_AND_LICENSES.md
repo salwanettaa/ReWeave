@@ -22,8 +22,8 @@ Bagian dependensi **diperbarui otomatis** oleh `scripts/sync-licenses.mjs` (lewa
 
 | Layanan / Model | Peran di ReWeave | Status |
 | :--- | :--- | :--- |
-| **Google Gemini API (`gemini-2.5-flash`)** | Engine utama Multi-Agent (Producer Agent & Buyer Agent *function calling* + ekstraksi dokumen PDF/CSV) | Direncanakan (Primary) |
-| **Groq API (`llama-3.3-70b-versatile`)** | Cadangan otomatis (*fallback*) apabila Gemini mengalami *rate limit* atau timeout | Direncanakan (Fallback) |
+| **Google Gemini API (`gemini-3.1-flash-lite`)** | Engine utama Multi-Agent (`function calling` pada `src/lib/server/agent-provider.ts`, dapat di-override via `GEMINI_MODEL`) | Aktif (Primary) |
+| **Groq API (`openai/gpt-oss-120b`)** | Cadangan otomatis (*fallback*) apabila Gemini mengalami *rate limit*, error, atau timeout (`GROQ_MODEL`) | Aktif (Fallback) |
 
 ---
 
@@ -77,3 +77,4 @@ Bagian dependensi **diperbarui otomatis** oleh `scripts/sync-licenses.mjs` (lewa
 | 2026-12-26 | Inisialisasi repo Git, OpenSpec CLI (`2.4.2`), dan tracker otomatis `docs/AI_AND_LICENSES.md` | Netta / Antigravity |
 | 2026-12-27 | Codex, GitHub Actions, CodeQL, Dependabot, dan Node.js test runner (tanpa dependensi npm baru) | Codex |
 | 2026-12-27 | Inisialisasi kerangka Next.js (`16.5.3`), Tailwind CSS (`4.3.3`), shadcn/ui (`4.24.1`), Prisma (`6.19.3`), `@google/genai`, `groq-sdk`, `zod`, dan modul PDF/CSV | Netta / Antigravity |
+| 2026-12-30 | Pembaruan model aktif `agent-provider.ts` ke `gemini-3.1-flash-lite` (primary) dan `openai/gpt-oss-120b` via Groq (fallback) setelah verifikasi endpoint live | Netta / Antigravity |

@@ -34,7 +34,7 @@ File ini wajib dipatuhi oleh seluruh anggota tim (**Netta, Kalya, Alex, Erick**)
 4. **Integritas Dashboard:**
    - Metrik *Material Diverted* dan *Savings/Revenue* pada Dashboard utama **hanya** menghitung `DealRoom` dengan status `EXECUTED`. Proposal `PENDING_APPROVAL` atau `NEGOTIATING` tidak boleh menambah angka realisasi.
 5. **Failover Provider:**
-   - Selalu gunakan `gemini-2.5-flash` sebagai mesin utama dan otomatis fallback ke Groq (`llama-3.3-70b-versatile`) jika terjadi rate limit atau gangguan jaringan.
+   - Selalu gunakan `gemini-3.1-flash-lite` (atau override `GEMINI_MODEL`) sebagai mesin utama dan otomatis fallback ke Groq (`openai/gpt-oss-120b`, atau override `GROQ_MODEL`) jika terjadi rate limit atau gangguan jaringan.
 
 ---
 
