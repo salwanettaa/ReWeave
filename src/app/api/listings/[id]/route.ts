@@ -18,13 +18,17 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   const body = await request.json().catch(() => null);
   const metadata = z.object({ fieldConfidence: z.record(z.string(), z.number().min(0).max(100)).optional() }).safeParse(body);
-  const patch = listingPatch.safeParse(body);
+  const patch = (current.initialOfferPrice === 0 ? listingInput : listingPatch).safeParse(body);
   if (!patch.success) return Response.json({ error: "Data material tidak valid.", issues: patch.error.issues }, { status: 400 });
   const merged = listingInput.safeParse({ ...current, ...patch.data });
   if (!merged.success) return Response.json({ error: "Data material tidak lengkap.", issues: merged.error.issues }, { status: 400 });
 
   const listing = await db.$transaction(async (tx) => {
-    const updated = await tx.wasteListing.update({ where: { id }, data: patch.data });
+    const updated = await tx.wasteListing.updateMany({
+      where: { id, producerCompanyId: account.companyId, status: "NEEDS_REVIEW", deals: { none: {} } },
+      data: merged.data,
+    });
+    if (!updated.count) return null;
     if (current.documents.length) {
       await tx.wasteDocument.updateMany({
         where: { listingId: id, reviewStatus: "PENDING" },
@@ -34,7 +38,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         },
       });
     }
-    return updated;
+    return tx.wasteListing.findUnique({ where: { id } });
   });
+  if (!listing) return Response.json({ error: "Draft sudah berubah." }, { status: 409 });
   return Response.json({ listing });
 }

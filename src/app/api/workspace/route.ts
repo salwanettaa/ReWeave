@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import type { AgentEntry, Deal, DemoState, Listing, Requirement } from "@/lib/demo";
+import type { AgentEntry, Deal, Listing, Requirement } from "@/lib/demo";
 import { db, databaseAvailable } from "@/lib/server/db";
 import { activeDemoAccount, demoAccounts } from "@/lib/server/demo-context";
 
@@ -84,10 +84,10 @@ function mapDeal(row: {
     comparableAlternativeCost: number | null; buyerEstimatedSavings: number | null;
     producerNetBenefit: number;
   }>;
-}, role: "buyer" | "producer"): { deal: Deal; listing: Listing; requirement: Requirement } {
+}, role: "buyer" | "producer"): { deal: Omit<Deal, "status"> & { status: Deal["status"] | "NEEDS_HUMAN" }; listing: Listing; requirement: Requirement } {
   const listing = mapListing(row.listing, role === "producer");
   const requirement = mapRequirement(row.requirement, role === "buyer");
-  const status: Deal["status"] = row.status === "EXECUTED" ? "EXECUTED"
+  const status = row.status === "NEEDS_HUMAN" ? "NEEDS_HUMAN" : row.status === "EXECUTED" ? "EXECUTED"
     : row.status === "REJECTED" ? "REJECTED"
       : ["FAILED", "NO_MATCH", "CANCELLED", "EXPIRED"].includes(row.status) ? "FAILED"
         : row.status === "PENDING_APPROVAL" ? "PENDING_APPROVAL" : "MATCHED";
@@ -166,7 +166,7 @@ export async function GET(request: NextRequest) {
     mapListingById.set(item.listing.id, item.listing);
   }
 
-  const state: DemoState = {
+  const state = {
     companyId: account.id,
     requirements: [...mapRequirementById.values()],
     listings: [...mapListingById.values()],

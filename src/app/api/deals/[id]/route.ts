@@ -10,6 +10,16 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!databaseAvailable()) return Response.json({ error: "Database belum dikonfigurasi." }, { status: 503 });
   const { account, deal } = await getPartyDeal(request, (await params).id);
   if (!deal) return Response.json({ error: "Deal tidak ditemukan." }, { status: 404 });
+  // Earlier runs also stored buyer savings in log JSON. Project only public fields.
+  const projectLog = (value: unknown) => {
+    if (!value || typeof value !== "object") return {};
+    return Object.fromEntries(Object.entries(value).filter(([key, field]) =>
+      (["roundNumber", "quantity", "landedCost", "processingCost", "logisticsCost", "buyerLandedCost"].includes(key) &&
+        typeof field === "number") || (["approvalRequired", "viable"].includes(key) && typeof field === "boolean")));
+  };
+  const toolLogs = deal.toolLogs.map(log => ({
+    ...log, sanitizedInput: projectLog(log.sanitizedInput), sanitizedOutput: projectLog(log.sanitizedOutput),
+  }));
   const economicSnapshots = deal.economicSnapshots.map((snapshot) => account.role === "buyer"
     ? omitKeys(snapshot, ["producerNetBenefit"])
     : omitKeys(snapshot, ["comparableAlternativeCost", "buyerEstimatedSavings"]));
@@ -19,5 +29,5 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const requirement = account.role === "buyer"
     ? deal.requirement
     : omitKeys(deal.requirement, ["maxPricePrivate", "comparableAlternativeUnitCost"]);
-  return Response.json({ deal: { ...deal, listing, requirement, economicSnapshots } });
+  return Response.json({ deal: { ...deal, listing, requirement, economicSnapshots, toolLogs } });
 }

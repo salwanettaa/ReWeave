@@ -1,8 +1,14 @@
+import type { Trace } from "./negotiation";
 import { Prisma, type DealRoom, type MaterialRequirement, type WasteListing } from "@/generated/prisma/client";
 import { db } from "@/lib/server/db";
 import { calculateEconomics } from "@/lib/engine/economics";
 
-export async function prepareTerms(deal: DealRoom, listing: WasteListing, requirement: MaterialRequirement, unitPrice: number, proposerRole: "PRODUCER_AGENT" | "BUYER_AGENT" | "HUMAN_OVERRIDE", rationale: string) {
+export async function persistTrace(tx: Prisma.TransactionClient, trace: Trace) {
+  await tx.agentMessage.createMany({ data: trace.messages });
+  if (trace.logs.length) await tx.toolExecutionLog.createMany({ data: trace.logs });
+}
+
+export async function prepareTerms(deal: DealRoom, listing: WasteListing, requirement: MaterialRequirement, unitPrice: number, proposerRole: "PRODUCER_AGENT" | "BUYER_AGENT" | "HUMAN_OVERRIDE", rationale: string, trace?: Trace) {
   const tariff = await db.logisticsTariff.findFirst({ where: { originCity: listing.originCity, destinationCity: requirement.destinationCity }, orderBy: { tariffVersion: "desc" } });
   if (!tariff) return { error: "Tarif logistik belum tersedia." } as const;
   const quantity = Math.min(listing.quantity, requirement.maxQty);
@@ -13,8 +19,9 @@ export async function prepareTerms(deal: DealRoom, listing: WasteListing, requir
   try {
     const version = deal.currentTermsVersion + 1;
     await db.$transaction(async (tx) => {
-      const updated = await tx.dealRoom.updateMany({ where: { id: deal.id, currentTermsVersion: deal.currentTermsVersion, status: { in: ["MATCHED", "NEGOTIATING", "PENDING_APPROVAL", "NEEDS_INFORMATION", "NEEDS_HUMAN"] } }, data: { currentTermsVersion: version, status: "PENDING_APPROVAL", roundCount: Math.min(deal.roundCount + 1, deal.maxRounds) } });
+      const updated = await tx.dealRoom.updateMany({ where: { id: deal.id, currentTermsVersion: deal.currentTermsVersion, status: trace ? deal.status : { in: ["MATCHED", "NEGOTIATING", "PENDING_APPROVAL", "NEEDS_INFORMATION", "NEEDS_HUMAN"] } }, data: { currentTermsVersion: version, status: "PENDING_APPROVAL", closeReason: null, roundCount: trace?.rounds ?? Math.min(deal.roundCount + 1, deal.maxRounds) } });
       if (updated.count !== 1) throw new Error("STALE_TERMS");
+      if (trace) await persistTrace(tx, trace);
       await tx.approval.updateMany({ where: { dealId: deal.id, decision: "APPROVED" }, data: { decision: "INVALIDATED" } });
       await tx.offerVersion.updateMany({ where: { dealId: deal.id, status: "ACCEPTED" }, data: { status: "SUPERSEDED" } });
       await tx.agreementDraft.updateMany({ where: { dealId: deal.id, status: "READY_FOR_APPROVAL" }, data: { status: "VOID" } });
