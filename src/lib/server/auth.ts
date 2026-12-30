@@ -1,19 +1,21 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { DEMO_ACCOUNT_PASSWORD, demoAccountProfiles, type DemoAccountId, type DemoAccountProfile } from "@/lib/demo-accounts";
 
 export const SESSION_COOKIE = "reweave_session";
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const PASSWORD_SALT = randomBytes(16);
+const SCRYPT_PARAMS = { N: 16384, r: 8, p: 1 };
 
 function sessionSecret() {
   return process.env.AUTH_SECRET || process.env.SESSION_SECRET || "reweave-synthetic-demo-session-secret-2026";
 }
 
-function sha256(value: string) {
-  return createHash("sha256").update(value, "utf8").digest();
+function hashPassword(secret: string) {
+  return scryptSync(secret, PASSWORD_SALT, 64, SCRYPT_PARAMS);
 }
 
-function constantTimeMatch(a: string, b: string) {
-  return timingSafeEqual(sha256(a), sha256(b));
+function constantTimeBuffersEqual(a: Buffer, b: Buffer) {
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 function signPayload(payloadB64: string) {
@@ -34,7 +36,7 @@ export function verifySessionToken(token: string | undefined, now = Date.now()):
   if (!payloadB64 || !sig) return null;
 
   const expectedSig = signPayload(payloadB64);
-  if (!constantTimeMatch(sig, expectedSig)) return null;
+  if (!constantTimeBuffersEqual(Buffer.from(sig, "utf8"), Buffer.from(expectedSig, "utf8"))) return null;
 
   try {
     const parsed = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8")) as { id?: unknown; exp?: unknown };
@@ -60,7 +62,7 @@ export function verifyDemoCredentials(identifier: string, password: string): Dem
   if (!account) return null;
 
   const expectedPassword = process.env.DEMO_ACCOUNT_PASSWORD || DEMO_ACCOUNT_PASSWORD;
-  if (!constantTimeMatch(password, expectedPassword)) return null;
+  if (!constantTimeBuffersEqual(hashPassword(password), hashPassword(expectedPassword))) return null;
   return account;
 }
 
