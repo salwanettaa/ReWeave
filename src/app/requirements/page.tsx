@@ -122,10 +122,10 @@ export default function RequirementsPage() {
     }
     const requirement = mine.find((item) => item.id === requirementId);
     const listing = state.listings.find((item) => item.id === listingId);
-    if (!requirement || !listing || !matchListing(listing, requirement).eligible) return;
+    if (!requirement || listing?.status !== "ACTIVE" || !matchListing(listing, requirement).eligible) return;
     const existing = state.deals.find((item) => item.listingId === listingId && item.requirementId === requirementId);
     if (existing) return router.push(`/deals/${existing.id}`);
-    const id = `DEAL-${state.deals.length + 1}`;
+    const id = `DEAL-${crypto.randomUUID()}`;
     addDeal({ id, listingId, requirementId, status: "MATCHED", termsVersion: 0, approvedProducer: false, approvedBuyer: false, entries: [] });
     router.push(`/deals/${id}`);
   }
@@ -133,7 +133,7 @@ export default function RequirementsPage() {
   const currentDiscovery = selected && discovery?.id === selected.id ? discovery : null;
   const matchingLoading = apiMode && selected?.status === "ACTIVE" && !currentDiscovery;
   const candidates = selected?.status === "ACTIVE"
-    ? apiMode ? currentDiscovery?.items ?? [] : state.listings.map((listing) => {
+    ? apiMode ? currentDiscovery?.items ?? [] : state.listings.filter((listing) => listing.status === "ACTIVE").map((listing) => {
       const result = matchListing(listing, selected);
       return { listing, score: result.score, dimensions: result.dimensions, gaps: result.gaps, eligible: result.eligible };
     }).filter((item) => item.eligible)

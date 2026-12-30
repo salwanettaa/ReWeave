@@ -2,7 +2,7 @@ import { calculateEconomics } from "@/lib/engine/economics";
 
 export type Role = "buyer" | "producer";
 export type ListingStatus = "NEEDS_REVIEW" | "ACTIVE";
-export type DealStatus = "MATCHED" | "PENDING_APPROVAL" | "EXECUTED" | "FAILED" | "REJECTED";
+export type DealStatus = "NEEDS_INFORMATION" | "AGREED" | "NEEDS_HUMAN" | "MATCHED" | "PENDING_APPROVAL" | "EXECUTED" | "FAILED" | "REJECTED";
 
 export type Company = { id: string; name: string; city: string; role: Role; initials: string };
 export type Requirement = {
@@ -17,12 +17,14 @@ export type Listing = {
   source: string; confidence: number; contamination: string;
   fieldConfidence?: Partial<Record<"material" | "composition" | "quantity" | "condition" | "city" | "askingPrice", number>>;
 };
-export type AgentEntry = { agent: "Producer Agent" | "Buyer Agent" | "System"; text: string; tool: string; price?: number };
+export type AgentEntry = { status?: string; termsVersion?: number; agent: "Producer Agent" | "Buyer Agent" | "System"; text: string; tool: string; price?: number };
 export type Deal = {
   id: string; listingId: string; requirementId: string; status: DealStatus;
   termsVersion: number; agreedPrice?: number; approvedProducer: boolean; approvedBuyer: boolean;
   entries: AgentEntry[]; reason?: string;
+  agreementDrafts?: Array<{ termsVersion: number; status: string; pdfSha256?: string | null }>;
   economic?: {
+    termsVersion?: number;
     quantity: number; unitPrice: number; material: number; logistics: number; processing: number; landed: number;
     alternative?: number | null; savings?: number | null; producerNetBenefit?: number;
   };
