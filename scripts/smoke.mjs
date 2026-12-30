@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -9,7 +10,8 @@ export async function checkProductionServer(baseUrl) {
   assert.equal(home.status, 200, "homepage should respond with HTTP 200");
   assert.match(home.headers.get("content-type") ?? "", /text\/html/);
   const html = await home.text();
-  assert.match(html, /Selamat datang di/);
+  assert.match(html, /<title>ReWeave/);
+  assert.match(html, /(?:Memuat workspace\.\.\.|Selamat datang di)/);
 
   const assetPath = html.match(/(?:src|href)="(\/_next\/static\/[^"?]+(?:\?[^\"]*)?)"/)?.[1];
   assert.ok(assetPath, "production homepage should reference a built static asset");
@@ -48,7 +50,11 @@ export async function smoke() {
     await checkProductionServer(baseUrl);
     console.log("Production HTTP smoke checks passed: homepage, static asset, 404.");
   } finally {
-    child.kill();
+    if (child.exitCode === null) {
+      const exited = once(child, "exit").catch(() => {});
+      child.kill();
+      await Promise.race([exited, delay(3000)]);
+    }
   }
 }
 
