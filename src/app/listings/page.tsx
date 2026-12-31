@@ -449,7 +449,7 @@ export default function ListingsPage() {
                       <ShieldCheck size={16} /> {draft.source}
                     </span>
                     <Badge tone={draft.confidence >= 90 ? "green" : "amber"}>
-                      {draft.confidence}% confidence
+                      Keyakinan {draft.confidence}%
                     </Badge>
                   </div>
                   {draft.fieldConfidence && (
