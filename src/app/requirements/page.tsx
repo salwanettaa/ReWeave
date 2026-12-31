@@ -141,15 +141,15 @@ export default function RequirementsPage() {
   return <div className="page-stack">
     <div className="page-title-row">
       <div><h1>Kebutuhan material</h1><p>Tulis spesifikasi produksi Anda, lalu cari material sisa yang lolos jenis, volume, dan jarak.</p></div>
-      {company.role === "buyer" && <button className="button button-primary" onClick={openCreate}><Plus size={17} /> Tambah kebutuhan</button>}
+      {company.role === "buyer" && <button className="button button-primary" data-tour="add-requirement" onClick={openCreate}><Plus size={17} /> Tambah kebutuhan</button>}
     </div>
-    <div className="notice-strip"><span className="notice-icon"><LockKeyhole size={17} /></span><div><strong>Budget Anda tetap privat</strong><p>Batas harga maksimum hanya dipakai server untuk menilai tawaran dan tidak pernah ditampilkan ke Producer atau agennya.</p></div></div>
+    <div className="notice-strip" data-tour="privacy"><span className="notice-icon"><LockKeyhole size={17} /></span><div><strong>Budget Anda tetap privat</strong><p>Batas harga maksimum hanya dipakai server untuk menilai tawaran dan tidak pernah ditampilkan ke Producer atau agennya.</p></div></div>
     {company.role !== "buyer" ? <EmptyState icon={<Search size={26} />} title="Ini adalah workspace Buyer" description="Halaman ini untuk Buyer. Keluar lewat menu akun di kanan atas, lalu masuk dengan akun Buyer." /> :
       <div className="requirements-layout">
         <section>
           <SectionHeading title={`${mine.length} kebutuhan material`} description="Ubah spesifikasi atau jeda kebutuhan tanpa menghapusnya." />
           {mine.length === 0 ? <EmptyState icon={<Package size={25} />} title="Belum ada kebutuhan" description="Tambahkan kebutuhan pertama untuk mencari pasokan." /> :
-            <div className="requirement-list">{mine.map((item) => <article className={`requirement-card ${selectedId === item.id ? "chosen" : ""}`} key={item.id}>
+            <div className="requirement-list" data-tour="requirement-list">{mine.map((item) => <article className={`requirement-card ${selectedId === item.id ? "chosen" : ""}`} key={item.id}>
               <div className="requirement-top"><span className="requirement-symbol"><Package size={21} /></span><StatusBadge status={item.status} /></div>
               <h3>{item.title}</h3><p>{item.material} · {item.composition}</p>
               <div className="spec-grid">
@@ -168,7 +168,7 @@ export default function RequirementsPage() {
               </div>
             </article>)}</div>}
         </section>
-        <aside className="panel match-panel">
+        <aside className="panel match-panel" data-tour="match-panel">
           <SectionHeading title={selected ? "Kandidat pasokan" : "Temukan pasokan"} description={selected ? `Untuk ${selected.title}` : "Pilih satu kebutuhan untuk mencari listing yang sudah dikonfirmasi."} />
           {!selected ? <div className="match-placeholder"><span><Search size={28} /></span><p>Hasil matching akan muncul di sini lengkap dengan skor dan alasan.</p></div> : selected.status === "PAUSED" ?
             <EmptyState icon={<PauseCircle size={24} />} title="Kebutuhan sedang dijeda" description="Aktifkan kembali kebutuhan ini agar listing baru dapat dicocokkan. Deal yang sudah dibuat tetap tersedia." action={<button className="button button-primary" onClick={() => toggleStatus(selected)}><PlayCircle size={16} /> Aktifkan kebutuhan</button>} /> :

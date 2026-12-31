@@ -103,6 +103,35 @@ button:disabled { opacity: .55; }
 .rise { animation: page-in .55s cubic-bezier(.2, .7, .2, 1) both; }
 h1 .rise { display: inline-block; }
 
+/* ---------- Onboarding tour ---------- */
+/* The spotlight is a rounded hole cut by a huge shadow; it glides between targets so the eye follows it. */
+.tour-layer { position: fixed; inset: 0; z-index: 300; }
+.tour-spotlight { position: fixed; border-radius: 14px; box-shadow: 0 0 0 9999px #14081fa6; outline: 2px solid #c4f3a3; outline-offset: 2px; transition: top .35s cubic-bezier(.2, .7, .2, 1), left .35s cubic-bezier(.2, .7, .2, 1), width .35s cubic-bezier(.2, .7, .2, 1), height .35s cubic-bezier(.2, .7, .2, 1); pointer-events: none; }
+.tour-spotlight.is-centered { top: 50%; left: 50%; width: 0; height: 0; outline: none; }
+.tour-card { position: fixed; width: min(380px, calc(100vw - 24px)); background: var(--surface); border-radius: 16px; padding: 18px 20px 18px; box-shadow: 0 24px 60px #14081f59; animation: tour-pop .3s cubic-bezier(.2, .9, .3, 1.15) both; }
+.tour-card:focus { outline: none; }
+.tour-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.tour-card.is-centered { top: 50%; left: 50%; translate: -50% -50%; width: min(440px, calc(100vw - 24px)); padding: 24px; }
+@keyframes tour-pop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+.tour-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.tour-count { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--purple); background: var(--purple-soft); padding: 3px 8px; border-radius: 6px; }
+.tour-close { width: 36px; height: 36px; margin-right: -8px; }
+.tour-card h2 { font-size: 18px; letter-spacing: -.3px; margin: 4px 0 6px; color: var(--ink); }
+.tour-card.is-centered h2 { font-size: 22px; }
+.tour-card p { font-size: 14px; line-height: 1.55; color: var(--text-2); margin: 0 0 14px; }
+.tour-progress { display: flex; gap: 4px; margin-bottom: 14px; }
+.tour-progress i { flex: 1; height: 4px; border-radius: 4px; background: #e6e9e4; transition: background-color .3s; }
+.tour-progress i.on { background: var(--green); }
+.tour-actions { display: flex; justify-content: space-between; gap: 8px; }
+@media (max-width: 640px) {
+  /* Phones: a bottom sheet above the tab bar, so the card never hides the highlighted control. */
+  .tour-card, .tour-card.is-centered { top: auto; left: 12px; right: 12px; translate: none; width: auto; bottom: calc(84px + env(safe-area-inset-bottom)); padding: 16px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-spotlight { transition: none; }
+  .tour-card { animation: none; }
+}
+
 /* Mobile bottom tab bar: the four destinations stay one thumb-tap away instead of behind a menu. */
 .bottom-nav { display: none; }
 

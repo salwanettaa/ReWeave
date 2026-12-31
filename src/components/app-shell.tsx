@@ -4,6 +4,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bell,
+  CircleHelp,
   ChevronDown,
   Handshake,
   LayoutDashboard,
@@ -18,6 +19,15 @@ import type { DemoAccountId } from "@/lib/demo-accounts";
 import { DemoProvider, useDemo } from "@/components/demo-provider";
 import { LoginScreen } from "@/components/login-screen";
 import { RouteLoading } from "@/components/route-loading";
+import { OnboardingTour, type TourKey } from "@/components/onboarding-tour";
+
+function tourFor(pathname: string, role: "buyer" | "producer"): TourKey | null {
+  if (pathname === "/") return "dashboard";
+  if (pathname === "/requirements") return role === "buyer" ? "requirements" : null;
+  if (pathname === "/listings") return role === "producer" ? "listings" : null;
+  if (pathname.startsWith("/deals/")) return "deal";
+  return null;
+}
 
 const nav = [
   { href: "/", label: "Dashboard", short: "Beranda", icon: LayoutDashboard },
@@ -46,6 +56,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { authenticated, ready, login, logout, company, state, reset, dataMode } = useDemo();
   const [accountOpen, setAccountOpen] = useState(false);
+  const [tourSignal, setTourSignal] = useState(0);
 
   if (!authenticated) {
     return <LoginScreen onLogin={login} />;
@@ -77,6 +88,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
                 href={href}
                 className={`nav-link ${active ? "active" : ""}`}
                 aria-current={active ? "page" : undefined}
+                data-tour={`nav-${href === "/" ? "dashboard" : href.slice(1)}`}
               >
                 <Icon size={19} strokeWidth={1.9} aria-hidden="true" />
                 <span>{label}</span>
@@ -108,6 +120,18 @@ function ShellContent({ children }: { children: React.ReactNode }) {
             Workspace <span>/</span> <strong>{current}</strong>
           </div>
           <div className="topbar-actions">
+            {tourFor(pathname, company.role) && (
+              <button
+                className="icon-button"
+                data-tour="help"
+                title="Panduan halaman ini"
+                aria-label="Buka panduan halaman ini"
+                disabled={!ready}
+                onClick={() => setTourSignal((value) => value + 1)}
+              >
+                <CircleHelp size={19} />
+              </button>
+            )}
             <Link className="icon-button top-icon" href="/deals" aria-label={pending > 0 ? `${pending} deal menunggu persetujuan` : "Deal room"}>
               <Bell size={18} />
               {pending > 0 && <i />}
@@ -178,7 +202,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
         {nav.map(({ href, short, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
-            <Link key={href} href={href} className={`bottom-nav-link ${active ? "active" : ""}`} aria-current={active ? "page" : undefined}>
+            <Link key={href} href={href} className={`bottom-nav-link ${active ? "active" : ""}`} aria-current={active ? "page" : undefined} data-tour={`nav-${href === "/" ? "dashboard" : href.slice(1)}`}>
               <span className="bottom-nav-icon">
                 <Icon size={21} strokeWidth={active ? 2.3 : 1.9} aria-hidden="true" />
                 {href === "/deals" && pending > 0 && <i aria-label={`${pending} menunggu persetujuan`} />}
@@ -189,6 +213,15 @@ function ShellContent({ children }: { children: React.ReactNode }) {
           );
         })}
       </nav>
+      {ready && (
+        <OnboardingTour
+          key={pathname}
+          tourKey={tourFor(pathname, company.role)}
+          role={company.role}
+          company={company.name}
+          openSignal={tourSignal}
+        />
+      )}
     </div>
   );
 }
