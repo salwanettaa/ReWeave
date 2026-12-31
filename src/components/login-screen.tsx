@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, LockKeyhole, Recycle } from "lucide-react";
+import { Eye, EyeOff, LockKeyhole } from "lucide-react";
+import { BrandMark } from "@/components/brand-mark";
 import { WeaveMotif } from "@/components/weave-motif";
 
 const flow = [
@@ -34,24 +35,23 @@ export function LoginScreen({
     <div className="login-shell">
       <section className="login-brand" aria-labelledby="login-headline">
         <div className="login-brand-mark">
-          <span className="brand-mark">
-            <Recycle size={22} strokeWidth={2.4} />
-          </span>
+          <BrandMark size={38} className="login-logo" />
           <span>
             re<span className="brand-accent-light">weave</span>
           </span>
         </div>
         <div className="login-brand-copy">
           <h1 id="login-headline">
-            Sisa produksi satu pabrik, <em>bahan baku</em> pabrik lain.
+            <span className="rise" style={{ animationDelay: "80ms" }}>Sisa produksi satu pabrik,</span>{" "}
+            <span className="rise" style={{ animationDelay: "200ms" }}><em>bahan baku</em> pabrik lain.</span>
           </h1>
-          <p>
+          <p className="rise" style={{ animationDelay: "320ms" }}>
             ReWeave mencocokkan kain sisa pabrik tekstil dengan kebutuhan produsen furnitur dan upholstery, lalu menghitung biaya sampai pabrik sebelum ada yang setuju.
           </p>
         </div>
         <ol className="login-flow">
-          {flow.map((item) => (
-            <li key={item.step}>
+          {flow.map((item, index) => (
+            <li key={item.step} className="rise" style={{ animationDelay: `${450 + index * 110}ms` }}>
               <span className="login-flow-step">{item.step}</span>
               <span>
                 <strong>{item.title}</strong>
@@ -118,6 +118,10 @@ export function LoginScreen({
               {submitting ? "Memeriksa akun..." : "Masuk"}
             </button>
           </form>
+
+          <p className="login-access-note">
+            Belum punya akun atau lupa password? Akun dibuat dan dipulihkan oleh admin ReWeave untuk tiap perusahaan.
+          </p>
 
           <p className="login-security-note">
             <LockKeyhole size={15} aria-hidden="true" />

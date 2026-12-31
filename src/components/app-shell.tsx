@@ -8,13 +8,11 @@ import {
   Handshake,
   LayoutDashboard,
   LogOut,
-  Menu,
   PackageOpen,
-  Recycle,
   RotateCcw,
   Search,
-  X,
 } from "lucide-react";
+import { BrandMark } from "@/components/brand-mark";
 import { useState } from "react";
 import type { DemoAccountId } from "@/lib/demo-accounts";
 import { DemoProvider, useDemo } from "@/components/demo-provider";
@@ -22,11 +20,15 @@ import { LoginScreen } from "@/components/login-screen";
 import { RouteLoading } from "@/components/route-loading";
 
 const nav = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/requirements", label: "Kebutuhan Material", icon: Search },
-  { href: "/listings", label: "Material Sisa", icon: PackageOpen },
-  { href: "/deals", label: "Deal Room", icon: Handshake },
+  { href: "/", label: "Dashboard", short: "Beranda", icon: LayoutDashboard },
+  { href: "/requirements", label: "Kebutuhan Material", short: "Kebutuhan", icon: Search },
+  { href: "/listings", label: "Material Sisa", short: "Material", icon: PackageOpen },
+  { href: "/deals", label: "Deal Room", short: "Deal", icon: Handshake },
 ];
+
+function isActive(pathname: string, href: string) {
+  return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+}
 
 // Rendered inside each nav Link: while that link's navigation is pending it shows a
 // fixed progress bar across the top of the viewport and marks the link as busy.
@@ -43,7 +45,6 @@ function NavPending() {
 function ShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { authenticated, ready, login, logout, company, state, reset, dataMode } = useDemo();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
 
   if (!authenticated) {
@@ -58,30 +59,24 @@ function ShellContent({ children }: { children: React.ReactNode }) {
   const current = nav.find((item) => item.href === pathname)?.label ?? "Deal Room";
   return (
     <div className="app-frame">
-      <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
+      <aside className="sidebar">
         <div className="brand-row">
-          <Link href="/" className="brand" onClick={() => setMenuOpen(false)}>
-            <span className="brand-mark">
-              <Recycle size={22} strokeWidth={2.4} />
-            </span>
+          <Link href="/" className="brand">
+            <BrandMark size={36} />
             <span>
               re<span className="brand-accent">weave</span>
             </span>
           </Link>
-          <button className="mobile-close icon-button" aria-label="Tutup menu" onClick={() => setMenuOpen(false)}>
-            <X size={18} />
-          </button>
         </div>
         <nav className="nav-list" aria-label="Navigasi utama">
           {nav.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+            const active = isActive(pathname, href);
             return (
               <Link
                 key={href}
                 href={href}
                 className={`nav-link ${active ? "active" : ""}`}
                 aria-current={active ? "page" : undefined}
-                onClick={() => setMenuOpen(false)}
               >
                 <Icon size={19} strokeWidth={1.9} aria-hidden="true" />
                 <span>{label}</span>
@@ -103,9 +98,12 @@ function ShellContent({ children }: { children: React.ReactNode }) {
       </aside>
       <div className="main-area">
         <header className="topbar">
-          <button className="mobile-menu icon-button" aria-label="Buka menu" onClick={() => setMenuOpen(true)}>
-            <Menu size={22} />
-          </button>
+          <Link href="/" className="mobile-brand" aria-label="ReWeave, ke dashboard">
+            <BrandMark size={32} />
+            <span>
+              re<span className="brand-accent">weave</span>
+            </span>
+          </Link>
           <div className="breadcrumb">
             Workspace <span>/</span> <strong>{current}</strong>
           </div>
@@ -161,13 +159,36 @@ function ShellContent({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="content-area">{ready ? children : <RouteLoading label="Memuat data workspace..." />}</main>
+        <main className="content-area">
+          {ready ? (
+            // Keyed by path so each navigation replays a short entrance and the move between pages reads clearly.
+            <div className="page-enter" key={pathname}>
+              {children}
+            </div>
+          ) : (
+            <RouteLoading label="Memuat data workspace..." />
+          )}
+        </main>
         <footer className="app-footer">
           <span>© 2026 ReWeave</span>
           <span>Nama perusahaan dan transaksi dalam demo ini fiktif.</span>
         </footer>
       </div>
-      {menuOpen && <button className="mobile-overlay" aria-label="Tutup menu" onClick={() => setMenuOpen(false)} />}
+      <nav className="bottom-nav" aria-label="Navigasi utama (mobile)">
+        {nav.map(({ href, short, icon: Icon }) => {
+          const active = isActive(pathname, href);
+          return (
+            <Link key={href} href={href} className={`bottom-nav-link ${active ? "active" : ""}`} aria-current={active ? "page" : undefined}>
+              <span className="bottom-nav-icon">
+                <Icon size={21} strokeWidth={active ? 2.3 : 1.9} aria-hidden="true" />
+                {href === "/deals" && pending > 0 && <i aria-label={`${pending} menunggu persetujuan`} />}
+              </span>
+              <span>{short}</span>
+              <NavPending />
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }

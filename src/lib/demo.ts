@@ -51,13 +51,13 @@ export const initialState: DemoState = {
 export const sampleListing = (variant: "A" | "B"): Listing => variant === "A" ? {
   id: `LST-${Date.now()}`, title: "Potongan kain katun-polyester", material: "Katun-Polyester",
   composition: "Katun 60% / Polyester 40%", quantity: 500, condition: "Baik / minor sort",
-  city: "Cimahi", askingPrice: 5800, status: "NEEDS_REVIEW", source: "Laporan sampel A · data sintetis",
+  city: "Cimahi", askingPrice: 5800, status: "NEEDS_REVIEW", source: "Contoh laporan A",
   confidence: 96, contamination: "Tidak dilaporkan",
   fieldConfidence: { material: 98, composition: 96, quantity: 99, condition: 93, city: 97, askingPrice: 85 },
 } : {
   id: `LST-${Date.now()}`, title: "Potongan kain campuran grade C", material: "Katun-Polyester",
   composition: "Katun 60% / Polyester 40%", quantity: 500, condition: "Grade C",
-  city: "Cimahi", askingPrice: 4800, status: "NEEDS_REVIEW", source: "Laporan sampel B · data sintetis",
+  city: "Cimahi", askingPrice: 4800, status: "NEEDS_REVIEW", source: "Contoh laporan B",
   confidence: 72, contamination: "Perlu pemeriksaan fisik",
   fieldConfidence: { material: 88, composition: 74, quantity: 94, condition: 53, city: 86, askingPrice: 62 },
 };

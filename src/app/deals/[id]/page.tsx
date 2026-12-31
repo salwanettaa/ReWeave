@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, EmptyState, SectionHeading, StatusBadge } from "@/components/demo-ui";
+import { WeaveMotif } from "@/components/weave-motif";
 import {
   approveDeal,
   companies,
@@ -104,6 +105,16 @@ function DealRoom() {
   const demoPrice = deal.agreedPrice ?? counterPrice ?? listing.askingPrice;
   const demoCost = apiMode ? undefined : { ...economics(listing, requirement, demoPrice), unitPrice: demoPrice };
   const match = apiMode ? null : matchListing(listing, requirement);
+  const otherParty = company.role === "producer" ? buyer.name : "PT Tekstil Maju Jaya";
+  // Stepper: each step is done, current or still ahead, so the check mark only appears once a step is really finished.
+  const reached = [
+    true,
+    deal.entries.length > 0,
+    ["PENDING_APPROVAL", "EXECUTED"].includes(deal.status),
+    deal.status === "EXECUTED",
+  ];
+  const currentStep = reached.indexOf(false);
+  const steps = ["Matching", "Negosiasi agen", "Review biaya", "Persetujuan dua pihak"];
   async function runNegotiation() {
     if (apiMode) {
       try {
@@ -128,6 +139,8 @@ function DealRoom() {
     if (!hasTerms || !acknowledged || !isParty || deal.status !== "PENDING_APPROVAL") return;
     if (apiMode) {
       try {
+        setRunning(true);
+        setActionError("");
         await apiRequest(`/api/deals/${deal.id}/approvals`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -136,6 +149,8 @@ function DealRoom() {
         await refresh();
       } catch (error) {
         setActionError(errorMessage(error, "Approval gagal disimpan."));
+      } finally {
+        setRunning(false);
       }
       return;
     }
@@ -145,6 +160,8 @@ function DealRoom() {
     if (!deal || !isParty || deal.status !== "PENDING_APPROVAL") return;
     if (apiMode) {
       try {
+        setRunning(true);
+        setActionError("");
         await apiRequest(`/api/deals/${deal.id}/approvals`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -157,6 +174,8 @@ function DealRoom() {
         await refresh();
       } catch (error) {
         setActionError(errorMessage(error, "Penolakan gagal disimpan."));
+      } finally {
+        setRunning(false);
       }
       return;
     }
@@ -267,23 +286,17 @@ function DealRoom() {
         </div>
         <StatusBadge status={needsHuman ? "NEEDS_HUMAN" : deal.status} />
       </div>
-      <div className="deal-steps">
-        <span className="complete">
-          <Check size={14} /> Matching
-        </span>
-        <i />
-        <span className={deal.entries.length ? "complete" : ""}>
-          <Check size={14} /> Negosiasi
-        </span>
-        <i />
-        <span className={deal.status === "PENDING_APPROVAL" || deal.status === "EXECUTED" ? "complete" : ""}>
-          <Check size={14} /> Review ekonomi
-        </span>
-        <i />
-        <span className={deal.status === "EXECUTED" ? "complete" : ""}>
-          <Check size={14} /> Dual approval
-        </span>
-      </div>
+      <ol className="deal-steps" aria-label="Tahapan deal">
+        {steps.map((label, index) => {
+          const state = reached[index] ? "complete" : index === currentStep ? "current" : "";
+          return (
+            <li key={label} className={state} aria-current={state === "current" ? "step" : undefined}>
+              <span className="step-dot">{reached[index] ? <Check size={13} strokeWidth={3} /> : index + 1}</span>
+              {label}
+            </li>
+          );
+        })}
+      </ol>
       <div className="deal-columns">
         <section className="panel negotiation-panel">
           <SectionHeading
@@ -292,7 +305,7 @@ function DealRoom() {
             action={<Badge tone="neutral">{apiMode ? "Dijalankan di server" : "Simulasi lokal"}</Badge>}
           />
           {deal.status === "NEEDS_INFORMATION" && (
-            <p role="status">{deal.reason || "Perlu informasi tambahan."}</p>
+            <p className="muted-note" role="status">{deal.reason || "Perlu informasi tambahan."}</p>
           )}
           {needsHuman && (
             <div className="review-fields">
@@ -327,25 +340,38 @@ function DealRoom() {
             </div>
           )}
           {!needsHuman && deal.status === "MATCHED" ? (
-            <div className="negotiation-empty">
-              <span>
-                <Handshake size={30} />
-              </span>
-              <h3>Dua agen siap bernegosiasi</h3>
-              <p>Agen akan bertukar maksimal 3 putaran tawaran. Hasilnya tetap harus disetujui kedua perusahaan.</p>
-              <button
-                className="button button-primary"
-                disabled={running || !isParty}
-                onClick={runNegotiation}
-              >
-                Jalankan negosiasi
-              </button>
-            </div>
+            running ? (
+              <div className="negotiation-empty" role="status">
+                <span className="negotiating-agents" aria-hidden="true">
+                  <i className="agent-chip producer">P</i>
+                  <span className="typing"><b /><b /><b /></span>
+                  <i className="agent-chip buyer">B</i>
+                </span>
+                <h3>Agen sedang saling menawar...</h3>
+                <p>Setiap tawaran dicek terhadap batas harga privat di server sebelum dikirim ke pihak lawan.</p>
+              </div>
+            ) : (
+              <div className="negotiation-empty">
+                <span>
+                  <Handshake size={30} />
+                </span>
+                <h3>Dua agen siap bernegosiasi</h3>
+                <p>Agen akan bertukar maksimal 3 putaran tawaran. Hasilnya tetap harus disetujui kedua perusahaan.</p>
+                <button
+                  className="button button-primary"
+                  disabled={running || !isParty}
+                  onClick={runNegotiation}
+                >
+                  Jalankan negosiasi
+                </button>
+              </div>
+            )
           ) : (
             <div className="agent-feed">
               {deal.entries.map((entry, index) => (
                 <div
                   className={`agent-entry ${entry.agent === "Buyer Agent" ? "buyer-entry" : ""}`}
+                  style={{ animationDelay: `${index * 140}ms` }}
                   key={`${index}-${entry.tool}`}
                 >
                   <span className="agent-avatar">
@@ -364,8 +390,9 @@ function DealRoom() {
             </div>
           )}
           {apiMode && evidence.agreed && (
-            <p className="active-note">AGREED · Agen menyepakati syarat versi {deal.termsVersion}.
-              {deal.status === "PENDING_APPROVAL" && " PENDING_APPROVAL · Menunggu persetujuan kedua pihak."}
+            <p className="active-note">
+              <CheckCircle2 size={16} /> Agen menyepakati syarat versi {deal.termsVersion}.
+              {deal.status === "PENDING_APPROVAL" && " Sekarang menunggu persetujuan kedua perusahaan."}
             </p>
           )}
           {deal.status === "FAILED" && (
@@ -416,7 +443,7 @@ function DealRoom() {
             ) : demoCost && (hasTerms || (deal.status === "FAILED" && counterPrice != null)) ? (
               <CostRows cost={company.role === "buyer" ? demoCost : { ...demoCost, alternative: undefined, savings: undefined }} />
             ) : (
-              <p>Rincian biaya belum tersedia.</p>
+              <p className="muted-note">Rincian biaya muncul setelah agen mengajukan tawaran pertama.</p>
             )}
             {company.role === "producer" && (
               <p className="private-note">
@@ -484,7 +511,8 @@ function DealRoom() {
                     }
                     onClick={approve}
                   >
-                    {approvedThis ? "Sudah disetujui" : "Setujui syarat"} <Check size={16} />
+                    {running ? <span className="button-spinner" aria-hidden="true" /> : <Check size={16} />}
+                    {approvedThis ? "Sudah disetujui" : running ? "Menyimpan..." : "Setujui syarat"}
                   </button>
                   <button
                     className="button button-outline"
@@ -496,13 +524,18 @@ function DealRoom() {
                 </div>
                 {deal.status === "PENDING_APPROVAL" && (deal.approvedProducer || deal.approvedBuyer) && (
                   <p className="approval-hint">
-                    Satu pihak sudah menyetujui. Gunakan account switcher untuk persetujuan pihak lain.
+                    {approvedThis
+                      ? `Persetujuan Anda tersimpan. Menunggu ${otherParty}.${apiMode ? " Halaman ini diperbarui otomatis begitu mereka menyetujui." : ""}`
+                      : `${otherParty} sudah menyetujui. Tinggal persetujuan Anda.`}
                   </p>
                 )}
                 {deal.status === "EXECUTED" && (
-                  <div className="active-note">
-                    <CheckCircle2 size={16} /> Kedua pihak menyetujui versi {deal.termsVersion}. Dashboard
-                    telah diperbarui.
+                  <div className="deal-done" role="status">
+                    <WeaveMotif className="deal-done-weave" cols={6} rows={3} />
+                    <span className="deal-done-copy">
+                      <strong>Deal selesai</strong>
+                      Kedua perusahaan menyetujui syarat versi {deal.termsVersion}. Angka dashboard sudah diperbarui.
+                    </span>
                   </div>
                 )}
                 {apiMode && (
