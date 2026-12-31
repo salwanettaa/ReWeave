@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   ArrowUpRight,
   Bell,
@@ -19,7 +19,6 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
-import { companies } from "@/lib/demo";
 import type { DemoAccountId } from "@/lib/demo-accounts";
 import { DemoProvider, useDemo } from "@/components/demo-provider";
 import { LoginScreen } from "@/components/login-screen";
@@ -33,21 +32,12 @@ const nav = [
 
 function ShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const { authenticated, login, logout, company, switchCompany, state, reset, dataMode, apiError } = useDemo();
+  const { authenticated, login, logout, company, state, reset, dataMode, apiError } = useDemo();
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
 
   if (!authenticated) {
-    return (
-      <LoginScreen
-        onLogin={async (identifier, password) => {
-          const res = await login(identifier, password);
-          if (res.ok && pathname === "/login") router.replace("/");
-          return res;
-        }}
-      />
-    );
+    return <LoginScreen onLogin={login} />;
   }
 
   if (pathname === "/login") {
@@ -147,27 +137,6 @@ function ShellContent({ children }: { children: React.ReactNode }) {
               </button>
               {accountOpen && (
                 <div className="account-menu">
-                  <div className="account-menu-heading">Ganti perusahaan (Data sintetis)</div>
-                  {companies.map((item) => (
-                    <button
-                      key={item.id}
-                      className={item.id === company.id ? "selected" : ""}
-                      onClick={() => {
-                        switchCompany(item.id);
-                        setAccountOpen(false);
-                      }}
-                    >
-                      <span className={`avatar ${item.role}`}>{item.initials}</span>
-                      <span>
-                        <strong>{item.name}</strong>
-                        <small>
-                          {item.role === "buyer" ? "Buyer" : "Producer"} · {item.city}
-                        </small>
-                      </span>
-                      {item.id === company.id && <span className="selected-dot" />}
-                    </button>
-                  ))}
-                  <div className="account-menu-divider" />
                   <button
                     className="logout-menu-button"
                     onClick={() => {
@@ -202,16 +171,18 @@ function ShellContent({ children }: { children: React.ReactNode }) {
 }
 
 export function AppShell({
+  userId,
   children,
   initialAuthenticated = false,
   initialAccountId = "buyer-nusantara",
 }: {
   children: React.ReactNode;
+  userId: string;
   initialAuthenticated?: boolean;
   initialAccountId?: DemoAccountId;
 }) {
   return (
-    <DemoProvider initialAuthenticated={initialAuthenticated} initialAccountId={initialAccountId}>
+    <DemoProvider userId={userId} initialAuthenticated={initialAuthenticated} initialAccountId={initialAccountId}>
       <ShellContent>{children}</ShellContent>
     </DemoProvider>
   );

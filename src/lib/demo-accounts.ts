@@ -12,11 +12,9 @@ export type DemoAccountProfile = {
   city: string;
   initials: string;
   email: string;
-  demoPassword: string;
   scenario: string;
 };
 
-export const DEMO_ACCOUNT_PASSWORD = "ReWeave2026!";
 
 export const demoAccountProfiles: DemoAccountProfile[] = [
   {
@@ -29,7 +27,6 @@ export const demoAccountProfiles: DemoAccountProfile[] = [
     city: "Bandung",
     initials: "FN",
     email: "nusantara@reweave.example",
-    demoPassword: DEMO_ACCOUNT_PASSWORD,
     scenario: "Katun-Polyester Bandung · Target Efisiensi Biaya",
   },
   {
@@ -42,7 +39,6 @@ export const demoAccountProfiles: DemoAccountProfile[] = [
     city: "Jakarta",
     initials: "SN",
     email: "sofanyaman@reweave.example",
-    demoPassword: DEMO_ACCOUNT_PASSWORD,
     scenario: "Standar Ketat Grade A · Pengiriman Jakarta",
   },
   {
@@ -55,7 +51,6 @@ export const demoAccountProfiles: DemoAccountProfile[] = [
     city: "Semarang",
     initials: "KT",
     email: "kreasi@reweave.example",
-    demoPassword: DEMO_ACCOUNT_PASSWORD,
     scenario: "Rute Antar Kota Semarang · Pembanding Logistik",
   },
   {
@@ -68,7 +63,6 @@ export const demoAccountProfiles: DemoAccountProfile[] = [
     city: "Cimahi",
     initials: "TM",
     email: "majujaya@reweave.example",
-    demoPassword: DEMO_ACCOUNT_PASSWORD,
     scenario: "Pabrik Tekstil Pemasok Sisa Material",
   },
 ];

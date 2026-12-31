@@ -14,7 +14,6 @@ type DemoContextValue = {
   company: (typeof companies)[number];
   login: (identifier: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   logout: () => Promise<void>;
-  switchCompany: (id: string) => void;
   refresh: (background?: boolean) => Promise<boolean>;
   addRequirement: (item: Requirement) => void;
   updateRequirement: (item: Requirement) => void;
@@ -26,17 +25,6 @@ type DemoContextValue = {
 };
 
 const DemoContext = createContext<DemoContextValue | null>(null);
-const storageKey = "reweave-demo-v1";
-
-async function syncDemoCookie(companyId: string) {
-  const response = await fetch("/api/demo-context", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ companyId }),
-  });
-  if (!response.ok) throw new Error("Akun demo tidak dapat disinkronkan ke server.");
-}
-
 async function fetchWorkspace(): Promise<{ state: DemoState | null; error?: string }> {
   try {
     const response = await fetch("/api/workspace", { cache: "no-store" });
@@ -50,51 +38,29 @@ async function fetchWorkspace(): Promise<{ state: DemoState | null; error?: stri
 }
 
 export function DemoProvider({
+  userId,
   children,
   initialAuthenticated = false,
   initialAccountId = "buyer-nusantara",
 }: {
   children: React.ReactNode;
+  userId: string;
   initialAuthenticated?: boolean;
   initialAccountId?: DemoAccountId;
 }) {
-  const [authenticated, setAuthenticated] = useState(initialAuthenticated);
+  const authenticated = initialAuthenticated;
+  const storageKey = "reweave-v2:" + userId + ":" + initialAccountId;
   const [state, setState] = useState<DemoState>({ ...initialState, companyId: initialAccountId });
   const [ready, setReady] = useState(!initialAuthenticated);
   const [dataMode, setDataMode] = useState<DataMode>("demo");
   const [apiError, setApiError] = useState("");
   const sessionVersion = useRef(0);
-  const switchedTo = useRef<string | null>(null);
   const requestId = useRef(0);
   const foreground = useRef(false);
-
-  async function hydrateWorkspace(targetCompanyId: string) {
-    const result = await fetchWorkspace();
-    if (result.error) throw new Error(result.error);
-    if (result.state) {
-      setState(result.state);
-      setDataMode("database");
-      setApiError("");
-      return;
-    }
-    let restored = initialState;
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
-      if (Array.isArray(saved?.requirements) && Array.isArray(saved?.listings) && Array.isArray(saved?.deals)) {
-        restored = saved;
-      }
-    } catch {
-      // An unreadable local cache can be ignored in synthetic mode.
-    }
-    setDataMode("demo");
-    setApiError("");
-    setState({ ...restored, companyId: targetCompanyId });
-  }
 
   async function reloadWorkspace(background = false) {
     if (!authenticated) return false;
     if (background && foreground.current) return false;
-    if (switchedTo.current && switchedTo.current !== state.companyId) return false;
     const version = sessionVersion.current;
     const request = ++requestId.current;
     foreground.current = !background;
@@ -135,10 +101,7 @@ export function DemoProvider({
           setApiError("");
           return;
         }
-        const response = await fetch("/api/demo-context", { cache: "no-store" });
-        if (!response.ok) throw new Error("Akun demo tidak tersedia.");
-        const { id } = await response.json();
-        if (!companies.some((company) => company.id === id)) throw new Error("Akun demo tidak dikenal.");
+        const id = initialAccountId;
         let restored = initialState;
         try {
           const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
@@ -166,13 +129,13 @@ export function DemoProvider({
     return () => {
       cancelled = true;
     };
-  }, [initialAuthenticated]);
+  }, [initialAuthenticated, initialAccountId, storageKey]);
 
   useEffect(() => {
     if (authenticated && ready && dataMode === "demo") {
       localStorage.setItem(storageKey, JSON.stringify(state));
     }
-  }, [authenticated, state, ready, dataMode]);
+  }, [authenticated, state, ready, dataMode, storageKey]);
 
   async function login(identifier: string, password: string) {
     try {
@@ -186,21 +149,9 @@ export function DemoProvider({
         account?: { id: DemoAccountId };
       } | null;
       if (!response.ok || !payload?.account) {
-        return { ok: false, error: payload?.error ?? "Email/ID atau password tidak sesuai." };
+        return { ok: false, error: payload?.error ?? "Email atau password tidak sesuai." };
       }
-      sessionVersion.current += 1;
-      switchedTo.current = payload.account.id;
-      setReady(false);
-      setApiError("");
-      setAuthenticated(true);
-      try {
-        await hydrateWorkspace(payload.account.id);
-      } catch (error) {
-        setDataMode("error");
-        setApiError(error instanceof Error ? error.message : "API gagal dimuat.");
-      } finally {
-        setReady(true);
-      }
+      window.location.replace("/");
       return { ok: true };
     } catch {
       return { ok: false, error: "Server login tidak dapat dijangkau." };
@@ -209,13 +160,12 @@ export function DemoProvider({
 
   async function logout() {
     sessionVersion.current += 1;
-    switchedTo.current = null;
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-    setAuthenticated(false);
-    setDataMode("demo");
-    setApiError("");
-    setState(initialState);
-    setReady(true);
+    const response = await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    if (response?.ok) window.location.replace("/login");
+    else {
+      setDataMode("error");
+      setApiError("Gagal keluar. Coba lagi.");
+    }
   }
 
   if (authenticated && !ready) return <p role="status">Memuat workspace...</p>;
@@ -254,40 +204,6 @@ export function DemoProvider({
         company,
         login,
         logout,
-        switchCompany: (id) => {
-          sessionVersion.current += 1;
-          foreground.current = false;
-          switchedTo.current = id;
-          setReady(false);
-          setState((current) =>
-            dataMode === "database"
-              ? { companyId: id, requirements: [], listings: [], deals: [] }
-              : { ...current, companyId: id }
-          );
-          void (async () => {
-            try {
-              await syncDemoCookie(id);
-              const result = await fetchWorkspace();
-              if (result.state && result.state.companyId !== id) throw new Error("Akun workspace tidak sesuai.");
-              if (result.state) {
-                setState(result.state);
-                setDataMode("database");
-                setApiError("");
-              } else if (result.error || dataMode === "database") {
-                setDataMode("error");
-                setApiError(result.error || "Workspace tidak tersedia.");
-              } else {
-                setDataMode("demo");
-                setApiError("");
-              }
-            } catch (error) {
-              setDataMode("error");
-              setApiError(error instanceof Error ? error.message : "API gagal dimuat.");
-            } finally {
-              setReady(true);
-            }
-          })();
-        },
         refresh: reloadWorkspace,
         addRequirement: (item) =>
           setState((current) => ({ ...current, requirements: [item, ...current.requirements] })),

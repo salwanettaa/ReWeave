@@ -1,7 +1,5 @@
 import type { NextRequest } from "next/server";
-import { SESSION_COOKIE, verifySessionToken } from "@/lib/server/auth";
 
-export const demoCookie = "reweave_demo_company";
 
 export const demoAccounts = {
   "buyer-nusantara": { companyId: "11111111-1111-4111-8111-111111111111", role: "buyer" as const },
@@ -16,15 +14,8 @@ export function isDemoAccountId(value: string): value is DemoAccountId {
   return Object.hasOwn(demoAccounts, value);
 }
 
-export function resolveAuthenticatedAccountId(request: NextRequest): DemoAccountId | null {
-  const fromSession = verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
-  if (fromSession) return fromSession;
-  const fromDemo = request.cookies.get(demoCookie)?.value;
-  if (fromDemo && isDemoAccountId(fromDemo)) return fromDemo;
-  return null;
-}
-
 export function activeDemoAccount(request: NextRequest) {
-  const id = resolveAuthenticatedAccountId(request) ?? "buyer-nusantara";
+  const id = request.headers.get("x-rw-workspace");
+  if (!id || !isDemoAccountId(id)) throw new Error("Workspace tidak terverifikasi.");
   return { id, ...demoAccounts[id] };
 }

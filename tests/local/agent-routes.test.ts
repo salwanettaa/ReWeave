@@ -16,13 +16,13 @@ import { GET as workspace } from "../../src/app/api/workspace/route";
 import { GET as analytics } from "../../src/app/api/analytics/route";
 import { GET as listDeals } from "../../src/app/api/deals/route";
 import { GET as context, POST as switchAccount } from "../../src/app/api/demo-context/route";
-import { demoAccounts, demoCookie, type DemoAccountId } from "../../src/lib/server/demo-context";
+import { demoAccounts, type DemoAccountId } from "../../src/lib/server/demo-context";
 import { db } from "../../src/lib/server/db";
 
 const producer = "producer-maju";
 const buyer = "buyer-nusantara";
 const request = (account = producer, body?: unknown) => new NextRequest("http://localhost/", {
-  method: "POST", headers: { cookie: "reweave_demo_company=" + account },
+  method: "POST", headers: { "x-rw-workspace": account },
   body: body instanceof FormData ? body : JSON.stringify(body),
 });
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -33,7 +33,7 @@ const upload = (name: string, text: string, account = producer) => {
 };
 
 // Run with node --import tsx --test tests/local/*.test.ts on a disposable seeded cluster.
-test("analytics and workspace follow the same demo cookie across account switches", async t => {
+test("analytics and workspace follow the verified workspace header", async t => {
   assert.equal(process.env.DATABASE_URL, "postgresql://reweave_ci@127.0.0.1:55671/reweave_ci?schema=public");
   const producerCompanyId = demoAccounts[producer].companyId;
   const listing = await db.wasteListing.create({ data: {
@@ -67,10 +67,9 @@ test("analytics and workspace follow the same demo cookie across account switche
   const first = await fixture(buyer, 40, "EXECUTED");
   const second = await fixture("buyer-sofa", 60, "EXECUTED");
   const pending = await fixture(buyer, 90, "MATCHED");
-  let cookie = "";
   async function verify(id: DemoAccountId, ids: string[], kg: number) {
     const get = (path: string) => new NextRequest("http://localhost/api/" + path + "?companyId=producer-maju", {
-      headers: { cookie },
+      headers: { "x-rw-workspace": id },
     });
     const identity = context(get("demo-context"));
     assert.deepEqual(await identity.json(), { id, ...demoAccounts[id] });
@@ -102,16 +101,12 @@ test("analytics and workspace follow the same demo cookie across account switche
     ["buyer-sofa", [second], 60], [buyer, [first, pending], 40],
   ] as const) {
     const result = await switchAccount(request(buyer, { companyId: id }));
-    assert.equal(result.status, 200);
-    assert.deepEqual(await result.json(), { id, ...demoAccounts[id] });
-    cookie = result.headers.get("set-cookie")!.split(";")[0];
-    assert.equal(cookie, demoCookie + "=" + id);
+    assert.equal(result.status, 403);
     await verify(id, [...ids], kg);
   }
   const invalid = await switchAccount(request(buyer, { companyId: "invalid" }));
-  assert.equal(invalid.status, 400);
+  assert.equal(invalid.status, 403);
   assert.equal(invalid.headers.has("set-cookie"), false);
-  cookie = demoCookie + "=invalid";
   await verify(buyer, [first, pending], 40);
 });
 
@@ -166,7 +161,7 @@ test("AT-02 through negotiation, manual intervention, dual approval and party pr
       assert.equal(result.reason, "Batas putaran negosiasi tercapai.");
       for (const id of [buyer, buyer, producer, producer]) {
         const reload = await workspace(new NextRequest("http://localhost/api/workspace", {
-          headers: { cookie: demoCookie + "=" + id },
+          headers: { "x-rw-workspace": id },
         }));
         assert.equal(reload.status, 200);
         const { state } = await reload.json();
@@ -234,7 +229,7 @@ test("AT-08/09/10: concurrent approvals serialize per deal and version", async t
       const revised = await revise(1);
       assert.equal(revised.status, 200);
       assert.equal((await revised.json()).version, 2);
-      const old = new NextRequest("http://localhost/?version=1", { headers: { cookie: demoCookie + "=" + buyer } });
+      const old = new NextRequest("http://localhost/?version=1", { headers: { "x-rw-workspace": buyer } });
       assert.equal((await contract(old, room)).status, 404);
       const { deal } = await (await detail(request(buyer), room)).json();
       assert.equal(deal.currentTermsVersion, 2);

@@ -4,85 +4,49 @@ import { NextRequest } from "next/server";
 import { POST as login } from "../../src/app/api/auth/login/route";
 import { POST as logout } from "../../src/app/api/auth/logout/route";
 import { GET as session } from "../../src/app/api/auth/session/route";
-import { POST as switchDemo } from "../../src/app/api/demo-context/route";
-import { DEMO_ACCOUNT_PASSWORD } from "../../src/lib/demo-accounts";
-import {
-  createSessionToken,
-  SESSION_COOKIE,
-  verifyDemoCredentials,
-  verifySessionToken,
-} from "../../src/lib/server/auth";
-import { demoCookie } from "../../src/lib/server/demo-context";
+import { GET as callback } from "../../src/app/auth/callback/route";
+import { proxy } from "../../src/proxy";
 
-test("verifyDemoCredentials accepts email, demoId, and alias with valid password only", () => {
-  assert.equal(verifyDemoCredentials("nusantara@reweave.example", DEMO_ACCOUNT_PASSWORD)?.id, "buyer-nusantara");
-  assert.equal(verifyDemoCredentials("nusantara@reweave.demo", DEMO_ACCOUNT_PASSWORD)?.id, "buyer-nusantara");
-  assert.equal(verifyDemoCredentials("demo-producer-majujaya", DEMO_ACCOUNT_PASSWORD)?.id, "producer-maju");
-  assert.equal(verifyDemoCredentials("demo-buyer-sofanyaman", DEMO_ACCOUNT_PASSWORD)?.id, "buyer-sofa");
-  assert.equal(verifyDemoCredentials("nusantara@reweave.example", "wrong-password"), null);
-  assert.equal(verifyDemoCredentials("unknown@reweave.example", DEMO_ACCOUNT_PASSWORD), null);
+const request = (path: string) => new NextRequest("http://localhost" + path, {
+  headers: { cookie: "reweave_demo_company=buyer-sofa; reweave_session=legacy", "x-rw-workspace": "producer-maju" },
 });
 
-test("signed session tokens reject tampering and expiration", () => {
-  const now = 1_700_000_000_000;
-  const token = createSessionToken("producer-maju", now);
-  assert.equal(verifySessionToken(token, now + 1_000), "producer-maju");
-  const tampered = token.slice(0, -1) + (token.endsWith("a") ? "b" : "a");
-  assert.equal(verifySessionToken(tampered, now + 1_000), null);
-  assert.equal(verifySessionToken(token, now + 8 * 24 * 60 * 60 * 1000), null);
-  assert.equal(verifySessionToken("malformed"), null);
+test("legacy cookies and forged headers cannot authorize a workspace", async () => {
+  delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+  assert.equal((await proxy(request("/api/workspace"))).status, 401);
+  assert.equal((await proxy(request("/deals"))).headers.get("location"), "http://localhost/login");
+  assert.deepEqual(await (await session(request("/"))).json(), { authenticated: false, account: null });
+  assert.equal((await callback(request("/auth/callback?next=https://example.org"))).headers.get("location"), "http://localhost/login?error=callback");
+  assert.equal((await logout(request("/"))).cookies.get("reweave_session")?.value, "");
 });
 
-test("auth login, session, demo switch, and logout routes manage cookies securely", async () => {
-  const anon = await session(new NextRequest("http://localhost/api/auth/session"));
-  assert.equal(anon.status, 200);
-  assert.deepEqual(await anon.json(), { authenticated: false, account: null });
-
-  const invalid = await login(
-    new NextRequest("http://localhost/api/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ identifier: "majujaya@reweave.demo", password: "salah" }),
-    })
-  );
-  assert.equal(invalid.status, 401);
-
-  const okLogin = await login(
-    new NextRequest("http://localhost/api/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ identifier: "majujaya@reweave.demo", password: DEMO_ACCOUNT_PASSWORD }),
-    })
-  );
-  assert.equal(okLogin.status, 200);
-  const loginBody = await okLogin.json();
-  assert.equal(loginBody.authenticated, true);
-  assert.equal(loginBody.account.id, "producer-maju");
-  assert.equal(loginBody.account.role, "producer");
-
-  const sessionCookieVal = okLogin.cookies.get(SESSION_COOKIE)?.value;
-  assert.ok(sessionCookieVal);
-  assert.equal(okLogin.cookies.get(demoCookie)?.value, "producer-maju");
-
-  const authed = await session(
-    new NextRequest("http://localhost/api/auth/session", {
-      headers: { cookie: `${SESSION_COOKIE}=${sessionCookieVal}` },
-    })
-  );
-  assert.equal(authed.status, 200);
-  const authedBody = await authed.json();
-  assert.equal(authedBody.authenticated, true);
-  assert.equal(authedBody.account.id, "producer-maju");
-
-  const switched = await switchDemo(
-    new NextRequest("http://localhost/api/demo-context", {
-      method: "POST",
-      body: JSON.stringify({ companyId: "buyer-nusantara" }),
-    })
-  );
-  assert.equal(switched.status, 200);
-  assert.equal(switched.headers.get("set-cookie")?.split(";")[0], `${demoCookie}=buyer-nusantara`);
-
-  const loggedOut = await logout();
-  assert.equal(loggedOut.status, 200);
-  assert.equal(loggedOut.cookies.get(SESSION_COOKIE)?.value, "");
-  assert.equal(loggedOut.cookies.get(demoCookie)?.value, "");
+test("Supabase password login and session use admin metadata only", async t => {
+  const credentials = () => new NextRequest("http://localhost/api/auth/login", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ identifier: "person@example.org", password: "fixture" }),
+  });
+  delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+  assert.equal((await login(credentials())).status, 503);
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://mock.invalid";
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "fixture";
+  const user = { id: "individual", email: "person@example.org", email_confirmed_at: "2026-01-01",
+    app_metadata: { reweave_workspace: "buyer-sofa" }, user_metadata: { reweave_workspace: "producer-maju" } };
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (String(url).includes("/user")) return Response.json(user);
+    if (String(url).includes("/logout")) return new Response(null, { status: 204 });
+    return Response.json({ user, access_token: "fixture", refresh_token: "fixture", expires_in: 3600, token_type: "bearer" });
+  });
+  const response = await login(credentials());
+  assert.equal(response.status, 200);
+  const cookie = response.cookies.get("rw-auth");
+  assert.ok(cookie?.httpOnly);
+  const authenticated = () => new NextRequest("http://localhost/api/workspace", {
+    headers: { cookie: "rw-auth=" + cookie.value, "x-rw-workspace": "producer-maju" },
+  });
+  assert.equal((await (await session(authenticated())).json()).account.userId, user.id);
+  assert.equal((await proxy(authenticated())).headers.get("x-middleware-request-x-rw-workspace"), "buyer-sofa");
+  user.app_metadata.reweave_workspace = "unknown";
+  assert.equal((await proxy(authenticated())).status, 403);
+  assert.equal((await login(credentials())).status, 403);
+  assert.equal((await logout(authenticated())).cookies.get("rw-auth")?.value, "");
 });

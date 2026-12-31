@@ -1,24 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { findDemoAccountProfile } from "@/lib/demo-accounts";
-import { resolveAuthenticatedAccountId } from "@/lib/server/demo-context";
+import { accountFor, auth } from "@/lib/server/auth";
 
-export function GET(request: NextRequest) {
-  const id = resolveAuthenticatedAccountId(request);
-  const profile = id ? findDemoAccountProfile(id) : undefined;
-  return NextResponse.json(
-    {
-      authenticated: Boolean(profile),
-      account: profile
-        ? {
-            id: profile.id,
-            companyId: profile.companyId,
-            role: profile.role,
-            name: profile.name,
-            city: profile.city,
-            email: profile.email,
-          }
-        : null,
-    },
-    { headers: { "Cache-Control": "private, no-store" } }
-  );
+export async function GET(request: NextRequest) {
+  const { client, finish } = auth(request);
+  const account = client ? accountFor((await client.auth.getUser()).data.user) : null;
+  return finish(NextResponse.json({ authenticated: !!account, account }));
 }

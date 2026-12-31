@@ -6,7 +6,10 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 export async function checkProductionServer(baseUrl) {
-  const home = await fetch(baseUrl, { redirect: "manual" });
+  const root = await fetch(baseUrl, { redirect: "manual" });
+  assert.equal(root.status, 307);
+  assert.equal(new URL(root.headers.get("location"), baseUrl).pathname, "/login");
+  const home = await fetch(new URL("/login", baseUrl));
   assert.equal(home.status, 200, "homepage should respond with HTTP 200");
   assert.match(home.headers.get("content-type") ?? "", /text\/html/);
   const html = await home.text();
@@ -23,8 +26,7 @@ export async function checkProductionServer(baseUrl) {
   assert.equal(missing.status, 404, "unknown route should respond with HTTP 404");
 
   const demo = await fetch(new URL("/api/demo-context", baseUrl));
-  assert.equal(demo.status, 200, "demo switcher API should respond with HTTP 200");
-  assert.equal((await demo.json()).role, "buyer");
+  assert.equal(demo.status, 401);
 }
 
 export async function smoke() {
