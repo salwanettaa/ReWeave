@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ArrowUpRight, LockKeyhole, MapPin, Package, PauseCircle, Pencil, PlayCircle, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronRight, LockKeyhole, MapPin, Package, PauseCircle, Pencil, PlayCircle, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, EmptyState, SectionHeading, StatusBadge } from "@/components/demo-ui";
 import { matchListing, number, rupiah, type Listing, type Requirement } from "@/lib/demo";
@@ -141,51 +140,51 @@ export default function RequirementsPage() {
 
   return <div className="page-stack">
     <div className="page-title-row">
-      <div><span className="eyebrow">BUYER WORKSPACE</span><h1>Kebutuhan material</h1><p>Definisikan spesifikasi produksi. Sistem akan menemukan material sisa yang sesuai.</p></div>
+      <div><h1>Kebutuhan material</h1><p>Tulis spesifikasi produksi Anda, lalu cari material sisa yang lolos jenis, volume, dan jarak.</p></div>
       {company.role === "buyer" && <button className="button button-primary" onClick={openCreate}><Plus size={17} /> Tambah kebutuhan</button>}
     </div>
     <div className="notice-strip"><span className="notice-icon"><LockKeyhole size={17} /></span><div><strong>Budget Anda tetap privat</strong><p>Batas harga maksimum hanya digunakan untuk evaluasi sistem pada dataset sintetis dan tidak ditampilkan pada workspace Producer.</p></div></div>
-    {company.role !== "buyer" ? <EmptyState icon={<Search size={26} />} title="Ini adalah workspace Buyer" description="Beralih ke akun perusahaan Buyer melalui pemilih akun di kanan atas." /> :
+    {company.role !== "buyer" ? <EmptyState icon={<Search size={26} />} title="Ini adalah workspace Buyer" description="Halaman ini untuk Buyer. Keluar lewat menu akun di kanan atas, lalu masuk dengan akun Buyer." /> :
       <div className="requirements-layout">
         <section>
-          <SectionHeading kicker="PROFIL KEBUTUHAN" title={`${mine.length} kebutuhan material`} description="Ubah spesifikasi atau jeda kebutuhan tanpa menghapusnya." />
+          <SectionHeading title={`${mine.length} kebutuhan material`} description="Ubah spesifikasi atau jeda kebutuhan tanpa menghapusnya." />
           {mine.length === 0 ? <EmptyState icon={<Package size={25} />} title="Belum ada kebutuhan" description="Tambahkan kebutuhan pertama untuk mencari pasokan." /> :
             <div className="requirement-list">{mine.map((item) => <article className={`requirement-card ${selectedId === item.id ? "chosen" : ""}`} key={item.id}>
               <div className="requirement-top"><span className="requirement-symbol"><Package size={21} /></span><StatusBadge status={item.status} /></div>
               <h3>{item.title}</h3><p>{item.material} · {item.composition}</p>
               <div className="spec-grid">
-                <span><small>VOLUME</small><strong>{number(item.minQty)}–{number(item.maxQty)} kg</strong></span>
-                <span><small>LOKASI</small><strong><MapPin size={13} /> {item.city}</strong></span>
-                <span><small>KONDISI</small><strong>{item.condition}</strong></span>
-                <span><small>SUPPLIER PEMBANDING</small><strong>{rupiah(item.alternativePrice)}/kg</strong></span>
+                <span><small>Volume</small><strong>{number(item.minQty)}–{number(item.maxQty)} kg</strong></span>
+                <span><small>Lokasi</small><strong><MapPin size={13} aria-hidden="true" /> {item.city}</strong></span>
+                <span><small>Kondisi</small><strong>{item.condition}</strong></span>
+                <span><small>Harga supplier pembanding</small><strong>{rupiah(item.alternativePrice)}/kg</strong></span>
               </div>
               <div className="requirement-footer">
                 <span><LockKeyhole size={14} /> Budget privat: {rupiah(item.maxPrice)}/kg</span>
                 <div className="requirement-actions">
                   <button className="text-link subtle" onClick={() => openEdit(item)} disabled={state.deals.some((deal) => deal.requirementId === item.id)} title={state.deals.some((deal) => deal.requirementId === item.id) ? "Sudah terkait deal; buat kebutuhan baru untuk spesifikasi baru." : undefined} aria-label={`Ubah ${item.title}`}><Pencil size={14} /> Ubah</button>
                   <button className="text-link subtle" onClick={() => toggleStatus(item)} aria-label={`${item.status === "ACTIVE" ? "Jeda" : "Aktifkan"} ${item.title}`}>{item.status === "ACTIVE" ? <PauseCircle size={15} /> : <PlayCircle size={15} />}{item.status === "ACTIVE" ? "Jeda" : "Aktifkan"}</button>
-                  <button className="text-link" onClick={() => setSelectedId(selectedId === item.id ? null : item.id)}>{item.status === "ACTIVE" ? "Cari pasokan" : "Lihat status"} <ArrowRight size={16} /></button>
+                  <button className="text-link" onClick={() => setSelectedId(selectedId === item.id ? null : item.id)}>{item.status === "ACTIVE" ? "Cari pasokan" : "Lihat status"} <ChevronRight size={16} aria-hidden="true" /></button>
                 </div>
               </div>
             </article>)}</div>}
         </section>
         <aside className="panel match-panel">
-          <SectionHeading kicker="MATCHING ENGINE" title={selected ? "Kandidat pasokan" : "Temukan pasokan"} description={selected ? `Untuk ${selected.title}` : "Pilih satu kebutuhan untuk mencari listing yang sudah dikonfirmasi."} />
+          <SectionHeading title={selected ? "Kandidat pasokan" : "Temukan pasokan"} description={selected ? `Untuk ${selected.title}` : "Pilih satu kebutuhan untuk mencari listing yang sudah dikonfirmasi."} />
           {!selected ? <div className="match-placeholder"><span><Search size={28} /></span><p>Hasil matching akan muncul di sini lengkap dengan skor dan alasan.</p></div> : selected.status === "PAUSED" ?
             <EmptyState icon={<PauseCircle size={24} />} title="Kebutuhan sedang dijeda" description="Aktifkan kembali kebutuhan ini agar listing baru dapat dicocokkan. Deal yang sudah dibuat tetap tersedia." action={<button className="button button-primary" onClick={() => toggleStatus(selected)}><PlayCircle size={16} /> Aktifkan kebutuhan</button>} /> :
             <>{currentDiscovery?.error && <p className="form-error" role="alert">{currentDiscovery.error}</p>}
-            {matchingLoading ? <div className="match-placeholder"><span><Search size={25} /></span><p>Mencari listing aktif lewat matching API…</p></div> : <div className="candidate-list">{candidates.length === 0 ? <EmptyState icon={<SlidersHorizontal size={24} />} title="Belum ada pasokan cocok" description="Listing harus aktif dan lolos jenis material, volume, serta radius. Coba unggah Sample A dari akun Producer." action={<Link href="/listings" className="text-link">Lihat material sisa <ArrowUpRight size={15} /></Link>} /> : candidates.map(({ listing, score, dimensions, gaps }) => <div className="candidate-card" key={listing.id}>
+            {matchingLoading ? <div className="match-placeholder"><span><Search size={25} /></span><p>Mencari listing aktif yang cocok...</p></div> : <div className="candidate-list">{candidates.length === 0 ? <EmptyState icon={<SlidersHorizontal size={24} />} title="Belum ada pasokan cocok" description="Listing harus aktif dan lolos jenis material, volume, serta radius. Untuk demo, masuk sebagai Producer dan aktifkan Sample A." /> : candidates.map(({ listing, score, dimensions, gaps }) => <div className="candidate-card" key={listing.id}>
               <div className="candidate-header"><span className="candidate-score">{score}<small>/100</small></span><Badge tone="green">Lolos hard filter</Badge></div>
               <h3>{listing.title}</h3><p>{number(listing.quantity)} kg · {listing.city} · {listing.condition}</p>
               <div className="score-rail"><i style={{ width: `${score}%` }} /></div>
               <div className="score-labels"><span>Material {dimensions.material}/30</span><span>Kualitas {dimensions.quality}/25</span><span>Volume {dimensions.quantity}/15</span><span>Ekonomi {dimensions.economic}/20</span><span>Logistik {dimensions.logistics}/10</span></div>
               <small className="candidate-note">{gaps.length ? `${gaps.join(" · ")}. ` : ""}Kualitas fisik belum diverifikasi. {apiMode ? "Skor dihitung server." : "Tarif rute sintetis."}</small>
-              <button className="button button-primary full" onClick={() => openDeal(listing.id, selected.id)}>Buka Deal Room <ArrowUpRight size={16} /></button>
+              <button className="button button-primary full" onClick={() => openDeal(listing.id, selected.id)}>Buka deal room</button>
             </div>)}</div>}</>}
         </aside>
       </div>}
-    {showForm && <div className="modal-backdrop" onMouseDown={() => setShowForm(false)}><div className="modal" onMouseDown={(event) => event.stopPropagation()}>
-      <div className="modal-head"><div><span className="eyebrow">{editingId ? "UBAH PROFIL BUYER" : "PROFIL BUYER BARU"}</span><h2>{editingId ? "Ubah kebutuhan material" : "Tambah kebutuhan material"}</h2></div><button className="icon-button" onClick={() => setShowForm(false)} aria-label="Tutup"><X size={20} /></button></div>
+    {showForm && <div className="modal-backdrop" onMouseDown={() => setShowForm(false)}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="requirement-form-title" onMouseDown={(event) => event.stopPropagation()} onKeyDown={(event) => event.key === "Escape" && setShowForm(false)}>
+      <div className="modal-head"><div><h2 id="requirement-form-title">{editingId ? "Ubah kebutuhan material" : "Tambah kebutuhan material"}</h2></div><button className="icon-button" onClick={() => setShowForm(false)} aria-label="Tutup"><X size={20} /></button></div>
       <div className="form-grid">
         <label className="wide">Nama kebutuhan<input value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="Contoh: Kain pelapis sofa" /></label>
         <label>Jenis material<input value={form.material} onChange={(event) => setForm({ ...form, material: event.target.value })} /></label>
@@ -203,7 +202,7 @@ export default function RequirementsPage() {
         <label>Harga supplier pembanding (Rp/kg)<input type="number" min="1" value={form.alternativePrice} onChange={(event) => setForm({ ...form, alternativePrice: Number(event.target.value) })} /></label>
       </div>
       {formError && <p className="form-error" role="alert">{formError}</p>}
-      <div className="modal-actions"><button className="button button-ghost" onClick={() => setShowForm(false)}>Batal</button><button className="button button-primary" onClick={save}>{editingId ? "Simpan perubahan" : "Simpan kebutuhan"} <ArrowRight size={16} /></button></div>
+      <div className="modal-actions"><button className="button button-ghost" onClick={() => setShowForm(false)}>Batal</button><button className="button button-primary" onClick={save}>{editingId ? "Simpan perubahan" : "Simpan kebutuhan"}</button></div>
     </div></div>}
   </div>;
 }

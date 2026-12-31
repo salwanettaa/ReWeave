@@ -11,7 +11,7 @@ export function StatusBadge({ status }: { status: string }) {
   return <Badge tone={tone}><Icon size={12} /> {label[status] ?? status}</Badge>;
 }
 export function SectionHeading({ kicker, title, description, action }: { kicker?: string; title: string; description?: string; action?: ReactNode }) {
-  return <div className="section-heading"><div>{kicker && <span className="eyebrow">{kicker}</span>}<h2>{title}</h2>{description && <p>{description}</p>}</div>{action && <div className="heading-action">{action}</div>}</div>;
+  return <div className="section-heading"><div>{kicker && <span className="step-label">{kicker}</span>}<h2>{title}</h2>{description && <p>{description}</p>}</div>{action && <div className="heading-action">{action}</div>}</div>;
 }
 export function EmptyState({ icon, title, description, action }: { icon: ReactNode; title: string; description: string; action?: ReactNode }) {
   return <div className="empty-state"><span className="empty-icon">{icon}</span><h3>{title}</h3><p>{description}</p>{action && <div>{action}</div>}</div>;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, Leaf, LogIn, Recycle, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, LogIn, Recycle, ShieldCheck } from "lucide-react";
 
 export function LoginScreen({
   onLogin,
@@ -33,20 +33,16 @@ export function LoginScreen({
             </span>
             <span>
               re<span className="brand-accent">weave</span>
-              <small>circular exchange</small>
             </span>
           </div>
-          <span className="synthetic-chip">
-            <span className="live-dot" /> Workspace B2B · Data Sintetis
-          </span>
+          <span className="synthetic-chip">Data sintetis</span>
         </header>
 
-        <div style={{ maxWidth: 520, margin: "32px auto" }}>
+        <main className="login-main">
           <section className="panel login-form-panel">
-            <span className="eyebrow">PORTAL PERUSAHAAN</span>
             <h1>Masuk ke ReWeave</h1>
             <p className="login-subtitle">
-              Masuk sebagai pabrik <strong>Buyer</strong> atau <strong>Producer</strong> untuk mengelola kebutuhan material, negosiasi multi-agent AI, dan persetujuan kontrak ganda.
+              Buyer mencari material sisa untuk produksi. Producer menawarkan sisa produksinya. Keduanya menyetujui deal yang sama sebelum dianggap selesai.
             </p>
 
             <form className="login-form" onSubmit={handleSubmit}>
@@ -96,7 +92,7 @@ export function LoginScreen({
 
               <button type="submit" className="button button-primary full login-submit" disabled={submitting}>
                 <LogIn size={16} />
-                {submitting ? "Memverifikasi sesi..." : "Masuk ke Workspace"}
+                {submitting ? "Memeriksa akun..." : "Masuk"}
               </button>
             </form>
 
@@ -107,14 +103,11 @@ export function LoginScreen({
               </span>
             </div>
           </section>
-
-        </div>
+        </main>
 
         <footer className="login-footer">
           <span>© 2026 ReWeave · Tech League 2026</span>
-          <span>
-            <Leaf size={14} /> 100% Data Sintetis
-          </span>
+          <span>Seluruh perusahaan dan transaksi adalah data sintetis</span>
         </footer>
       </div>
     </div>
