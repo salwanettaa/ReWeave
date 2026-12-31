@@ -379,6 +379,7 @@ export default function ListingsPage() {
               />
               <button
                 className="dropzone"
+                data-tour="upload"
                 onClick={() => fileRef.current?.click()}
                 disabled={loading || dirty || blocked}
               >
@@ -392,7 +393,7 @@ export default function ListingsPage() {
                 <span>Atau pakai contoh laporan</span>
                 <i />
               </div>
-              <div className="sample-grid">
+              <div className="sample-grid" data-tour="samples">
                 <button disabled={loading || dirty || blocked} onClick={() => loadSample("A")}>
                   <span className="sample-icon green">
                     <FileSpreadsheet size={19} />
@@ -420,7 +421,7 @@ export default function ListingsPage() {
                 <Plus size={16} /> Input manual sebagai alternatif
               </button>
             </section>
-            <section className="panel review-panel">
+            <section className="panel review-panel" data-tour="review">
               <SectionHeading
                 kicker="Tinjauan manusia 1 dari 2"
                 title={
@@ -671,7 +672,7 @@ export default function ListingsPage() {
                 </div>
               )}
             </section>
-            <section className="panel">
+            <section className="panel" data-tour="candidates">
               <SectionHeading
                 title="Kandidat Buyer"
                 description={

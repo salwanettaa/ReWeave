@@ -286,7 +286,7 @@ function DealRoom() {
         </div>
         <StatusBadge status={needsHuman ? "NEEDS_HUMAN" : deal.status} />
       </div>
-      <ol className="deal-steps" aria-label="Tahapan deal">
+      <ol className="deal-steps" aria-label="Tahapan deal" data-tour="deal-steps">
         {steps.map((label, index) => {
           const state = reached[index] ? "complete" : index === currentStep ? "current" : "";
           return (
@@ -298,7 +298,7 @@ function DealRoom() {
         })}
       </ol>
       <div className="deal-columns">
-        <section className="panel negotiation-panel">
+        <section className="panel negotiation-panel" data-tour="negotiation">
           <SectionHeading
             title="Riwayat negosiasi"
             description="Agen Producer dan agen Buyer bertukar tawaran. Harga privat masing-masing pihak tidak pernah dikirim ke agen lawan."
@@ -404,7 +404,7 @@ function DealRoom() {
               </span>
             </div>
           )}
-          <div className="tool-log">
+          <div className="tool-log" data-tour="tool-log">
             <div className="tool-log-head">
               <span>
                 <FileText size={16} /> Tool execution log
@@ -424,7 +424,7 @@ function DealRoom() {
           </div>
         </section>
         <aside className="deal-side">
-          <section className="panel economics-panel">
+          <section className="panel economics-panel" data-tour="economics">
             <SectionHeading
               title="Rincian ekonomi"
               description={apiMode ? "Dihitung oleh fungsi server, bukan oleh model AI." : "Dihitung dari tabel tarif, bukan oleh model AI."}
@@ -451,7 +451,7 @@ function DealRoom() {
               </p>
             )}
           </section>
-          <section className="panel approval-panel">
+          <section className="panel approval-panel" data-tour="approval">
             <SectionHeading
               kicker="Tinjauan manusia 2 dari 2"
               title="Persetujuan bersama"

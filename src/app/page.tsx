@@ -34,12 +34,12 @@ export default function HomePage() {
         <p>{buyer
           ? "Cari material sisa yang lolos spesifikasi produksi, lalu bandingkan biaya sampai pabrik dengan supplier biasa sebelum Anda menyetujui."
           : "Unggah laporan sisa produksi, periksa hasil ekstraksi, lalu tawarkan material ke Buyer yang cocok."}</p>
-        <Link href={buyer ? "/requirements" : "/listings"} className="button button-white">
+        <Link href={buyer ? "/requirements" : "/listings"} className="button button-white" data-tour="primary-cta">
           {buyer ? "Cari pasokan material" : "Unggah laporan material sisa"}
         </Link>
       </div>
       <WeaveMotif className="hero-weave" cols={8} rows={6} />
-      <Link href="/deals" className="hero-next">
+      <Link href="/deals" className="hero-next" data-tour="next-action">
         {pendingApproval > 0
           ? <><strong>{pendingApproval}</strong><span>deal menunggu persetujuan</span></>
           : <><strong>{running}</strong><span>deal room berjalan</span></>}
@@ -50,7 +50,7 @@ export default function HomePage() {
     <div className="welcome-row">
       <div><h2>Ringkasan workspace</h2><p>{dataMode === "database" ? "Angka terbaru dari deal yang tercatat di workspace Anda." : "Angka dari data yang tersimpan di browser ini."}</p></div>
     </div>
-    <div className="stats-grid">
+    <div className="stats-grid" data-tour="stats">
       <div className="stat-card"><span className="stat-icon stat-purple"><FileText size={20} /></span><span className="stat-label">Kebutuhan aktif</span><strong>{number(activeRequirements)} <small>profil</small></strong><div className="stat-bottom"><Badge tone="purple">Input perusahaan</Badge></div></div>
       <div className="stat-card"><span className="stat-icon stat-green"><PackageCheck size={20} /></span><span className="stat-label">Material terdaftar</span><strong>{number(activeListings)} <small>listing</small></strong><div className="stat-bottom"><Badge tone="green">Dikonfirmasi manusia</Badge></div></div>
       <div className="stat-card"><span className="stat-icon stat-green"><Leaf size={20} /></span><span className="stat-label">Material dialihkan</span><strong>{number(diverted)} <small>kg</small></strong><div className="stat-bottom"><Badge tone="green">Deal disetujui</Badge></div></div>
