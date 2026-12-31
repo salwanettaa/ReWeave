@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { toast } from "@/components/toast";
+import { OfferChart } from "@/components/offer-chart";
 import { useParams } from "next/navigation";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   ArrowLeft,
   Bot,
@@ -49,6 +51,16 @@ function DealRoom() {
   const [acknowledgedKey, setAcknowledgedKey] = useState("");
   const [manualPrice, setManualPrice] = useState("");
   const [running, setRunning] = useState(false);
+  const approvalRef = useRef<HTMLElement>(null);
+  const [approvalVisible, setApprovalVisible] = useState(false);
+  // The phone action bar steps aside once the real approval panel is on screen.
+  useEffect(() => {
+    const el = approvalRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => setApprovalVisible(entry.isIntersecting), { threshold: 0.2 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  });
   const [downloading, setDownloading] = useState(false);
   const [actionError, setActionError] = useState("");
   const deal = state.deals.find((item) => item.id === params.id);
@@ -147,6 +159,7 @@ function DealRoom() {
           body: JSON.stringify({ decision: "APPROVED", termsVersion: deal.termsVersion, acknowledged: true }),
         });
         await refresh();
+        toast("Persetujuan Anda tersimpan.");
       } catch (error) {
         setActionError(errorMessage(error, "Approval gagal disimpan."));
       } finally {
@@ -155,6 +168,7 @@ function DealRoom() {
       return;
     }
     updateDeal(approveDeal(deal, company.role));
+    toast("Persetujuan Anda tersimpan.");
   }
   async function reject() {
     if (!deal || !isParty || deal.status !== "PENDING_APPROVAL") return;
@@ -172,6 +186,7 @@ function DealRoom() {
           }),
         });
         await refresh();
+        toast("Deal ditolak.");
       } catch (error) {
         setActionError(errorMessage(error, "Penolakan gagal disimpan."));
       } finally {
@@ -180,6 +195,7 @@ function DealRoom() {
       return;
     }
     updateDeal({ ...deal, status: "REJECTED", reason: `Ditolak oleh ${company.name}.` });
+    toast("Deal ditolak.");
   }
   async function revise() {
     if (!deal || !listing || !isParty || running) return;
@@ -209,6 +225,7 @@ function DealRoom() {
         }
         if (!(await refresh())) throw new Error("Workspace gagal dimuat ulang.");
         setManualPrice("");
+        toast(`Tawaran baru ${rupiah(nextPrice)}/kg terkirim.`);
       } catch (error) {
         setActionError(errorMessage(error, "Revisi terms gagal disimpan."));
       } finally {
@@ -217,6 +234,7 @@ function DealRoom() {
       return;
     }
     updateDeal(reviseDeal(deal, nextPrice));
+    toast(`Tawaran baru ${rupiah(nextPrice)}/kg terkirim.`);
   }
   async function downloadDraft() {
     if (!deal?.agreedPrice || !listing || !requirement || !buyer) return;
@@ -367,6 +385,8 @@ function DealRoom() {
               </div>
             )
           ) : (
+            <>
+            <OfferChart entries={deal.entries} agreed={deal.agreedPrice} />
             <div className="agent-feed">
               {deal.entries.map((entry, index) => (
                 <div
@@ -388,6 +408,7 @@ function DealRoom() {
                 </div>
               ))}
             </div>
+            </>
           )}
           {apiMode && evidence.agreed && (
             <p className="active-note">
@@ -451,7 +472,7 @@ function DealRoom() {
               </p>
             )}
           </section>
-          <section className="panel approval-panel" data-tour="approval">
+          <section className="panel approval-panel" data-tour="approval" ref={approvalRef} id="approval">
             <SectionHeading
               kicker="Tinjauan manusia 2 dari 2"
               title="Persetujuan bersama"
@@ -574,6 +595,24 @@ function DealRoom() {
           </div>
         </aside>
       </div>
+      {hasTerms && isParty && deal.status === "PENDING_APPROVAL" && !approvedThis && !approvalVisible && (
+        <div className="approve-bar">
+          <span>
+            <small>Harga sepakat</small>
+            <strong>{rupiah(deal.agreedPrice!)}/kg</strong>
+          </span>
+          <button
+            className="button button-primary"
+            onClick={() => {
+              const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+              approvalRef.current?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+              approvalRef.current?.querySelector<HTMLInputElement>(".ack-label input")?.focus({ preventScroll: true });
+            }}
+          >
+            Tinjau dan setujui
+          </button>
+        </div>
+      )}
     </div>
   );
 }
