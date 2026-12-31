@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/toast";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight, LockKeyhole, MapPin, Package, PauseCircle, Pencil, PlayCircle, Plus, Search, SlidersHorizontal, X } from "lucide-react";
@@ -97,6 +98,7 @@ export default function RequirementsPage() {
       }
     }
     setShowForm(false);
+    toast(editingId ? "Perubahan kebutuhan tersimpan." : "Kebutuhan baru tersimpan.");
   }
 
   async function toggleStatus(item: Requirement) {

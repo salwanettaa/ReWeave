@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/toast";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -305,6 +306,7 @@ export default function ListingsPage() {
       const item: Listing = { ...draft, status: "ACTIVE" };
       updateListing(item);
       setDraft(item);
+      toast("Listing aktif. Kandidat Buyer sedang dicocokkan.");
     } catch (cause) {
       setError(errorMessage(cause, "Konfirmasi gagal."));
       setReviewed(false);

@@ -98,7 +98,8 @@ button:disabled { opacity: .55; }
 .app-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; padding: 16px 32px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 
 /* Each navigation replays a short rise so the page change is visible, including on phones. */
-.page-enter { animation: page-in .32s cubic-bezier(.2, .7, .2, 1) both; }
+/* Fill "backwards" only: a transform kept after the animation would trap position:fixed children (the phone approval bar). */
+.page-enter { animation: page-in .32s cubic-bezier(.2, .7, .2, 1) backwards; }
 @keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .rise { animation: page-in .55s cubic-bezier(.2, .7, .2, 1) both; }
 h1 .rise { display: inline-block; }
@@ -502,12 +503,13 @@ h1 .rise { display: inline-block; }
   .login-brand-copy { margin-top: 4px; }
   .login-brand-copy h1 { font-size: 30px; letter-spacing: -1.1px; margin-bottom: 0; }
   .login-brand-copy p { display: none; }
-  .login-flow { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: none; }
-  .login-flow li { flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: #ffffff10; border: 1px solid #ffffff1f; }
-  .login-flow li::before { display: none; }
-  .login-flow strong { font-size: 12px; line-height: 1.3; }
+  /* Phones: the flow becomes one horizontal thread, numbered stops joined by the same dashed lime weft as desktop. */
+  .login-flow { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: none; }
+  .login-flow li { flex-direction: column; gap: 8px; padding: 0; }
+  .login-flow li:not(:last-child)::before { left: 34px; right: -6px; top: 13px; bottom: auto; width: auto; height: 2px; background: repeating-linear-gradient(to right, #c4f3a3 0 6px, transparent 6px 11px); }
+  .login-flow strong { font-size: 12.5px; line-height: 1.35; font-weight: 600; color: #efe7f8; }
   .login-flow small { display: none; }
-  .login-flow-step { width: 28px; height: 28px; font-size: 11px; }
+  .login-flow-step { width: 28px; height: 28px; font-size: 11px; border-radius: 50%; background: #c4f3a3; border-color: #c4f3a3; color: #32194c; }
   .login-weave { width: 220px; height: 170px; right: -70px; top: -40px; bottom: auto; opacity: .5; -webkit-mask-image: linear-gradient(225deg, #000 40%, transparent 85%); mask-image: linear-gradient(225deg, #000 40%, transparent 85%); }
   .login-brand-copy h1, .login-brand-copy p { max-width: 88%; }
   .login-panel { padding: 24px 20px 24px; }
@@ -589,4 +591,45 @@ h1 .rise { display: inline-block; }
   .field-confidence-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .account-copy { display: none; }
   .agent-message { min-width: 0; }
+}
+
+/* ---------- Offer chart ---------- */
+/* Two converging lines tell the negotiation at a glance; the feed below keeps the detail. */
+.offer-chart { margin: 0 0 16px; padding: 14px 16px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2, #fafbf9); }
+.offer-chart figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; font-size: 13px; }
+.offer-chart figcaption strong { color: var(--ink); }
+.offer-legend { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.offer-legend i { width: 10px; height: 10px; border-radius: 50%; margin-left: 6px; }
+.offer-legend i.producer, .offer-dot.producer { background: var(--purple); fill: var(--purple); }
+.offer-legend i.buyer, .offer-dot.buyer { background: var(--green); fill: var(--green); }
+.offer-chart svg { display: block; width: 100%; height: auto; max-height: 150px; overflow: visible; }
+.offer-line { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1200; stroke-dashoffset: 1200; animation: draw-line 1s cubic-bezier(.2, .7, .2, 1) .2s forwards; }
+.offer-line.producer { stroke: var(--purple); }
+.offer-line.buyer { stroke: var(--green); }
+.offer-dot { stroke: #fff; stroke-width: 2; animation: page-in .35s both; }
+.offer-tick { font-family: var(--font-mono); font-size: 13px; fill: var(--muted); }
+.offer-agreed line { stroke: var(--amber-text); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.offer-agreed text { font-size: 13px; font-weight: 700; fill: var(--amber-text); }
+@keyframes draw-line { to { stroke-dashoffset: 0; } }
+
+/* ---------- Toasts ---------- */
+.toaster { position: fixed; right: 20px; bottom: 20px; z-index: 250; display: grid; gap: 8px; pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px; background: var(--purple-dark); color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 12px 32px #14081f40; animation: tour-pop .3s cubic-bezier(.2, .9, .3, 1.15) both; }
+.toast svg { color: #c4f3a3; flex: none; }
+
+/* ---------- Phone approval bar ---------- */
+.approve-bar { display: none; }
+@media (max-width: 760px) {
+  .toaster { left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .approve-bar { position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 30px #14081f2e; animation: page-in .3s both; }
+  .approve-bar span { display: grid; }
+  /* The chart scales down with its column, so its labels are drawn larger to land near 12px on a phone. */
+  .offer-tick, .offer-agreed text { font-size: 21px; }
+  .offer-line { stroke-width: 4; }
+  .approve-bar small { font-size: 12px; color: var(--muted); }
+  .approve-bar strong { font-family: var(--font-mono); font-size: 15px; color: var(--ink); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .offer-line { animation: none; stroke-dashoffset: 0; }
+  .offer-dot, .toast, .approve-bar { animation: none; }
 }

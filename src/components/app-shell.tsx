@@ -20,6 +20,7 @@ import { DemoProvider, useDemo } from "@/components/demo-provider";
 import { LoginScreen } from "@/components/login-screen";
 import { RouteLoading } from "@/components/route-loading";
 import { OnboardingTour, type TourKey } from "@/components/onboarding-tour";
+import { Toaster } from "@/components/toast";
 
 function tourFor(pathname: string, role: "buyer" | "producer"): TourKey | null {
   if (pathname === "/") return "dashboard";
@@ -213,6 +214,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
           );
         })}
       </nav>
+      <Toaster />
       {ready && (
         <OnboardingTour
           key={pathname}
