@@ -64,7 +64,8 @@ button:disabled { opacity: .55; }
 .route-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 200; background: var(--purple-soft); overflow: hidden; }
 .route-progress::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--purple); animation: progress 1s ease-in-out infinite; }
 .sidebar-spacer { flex: 1; }
-.sidebar-bottom { border-top: 1px solid var(--line); min-height: 48px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; font-weight: 650; }
+.sidebar-bottom { border-top: 1px solid var(--line); min-height: 64px; padding: 0 18px; display: flex; align-items: center; gap: 10px; color: var(--text-2); font-size: 13px; font-weight: 700; }
+.sidebar-bottom .avatar { width: 32px; height: 32px; font-size: 11px; }
 .main-area { min-width: 0; flex: 1; display: flex; flex-direction: column; }
 .topbar { height: 68px; background: var(--surface); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; position: sticky; top: 0; z-index: 20; }
 .breadcrumb { font-size: 13px; color: var(--muted); }
@@ -88,7 +89,7 @@ button:disabled { opacity: .55; }
 .account-menu button.logout-menu-button { color: var(--red-text); font-weight: 750; }
 .account-menu button.logout-menu-button:hover { background: #fff0f2; }
 .content-area { width: 100%; max-width: 1480px; margin: 0 auto; padding: 32px 32px 44px; flex: 1; }
-.app-footer { padding: 16px 32px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.app-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; padding: 16px 32px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 
 /* ---------- Loading ---------- */
 .route-loading { display: grid; gap: 16px; }
@@ -148,13 +149,15 @@ button:disabled { opacity: .55; }
 
 /* ---------- Dashboard ---------- */
 /* The hero is the one dark surface on the page: it holds the account's next action. */
-.dashboard-hero { border-radius: 16px; background: var(--purple-dark); color: #fff; display: flex; align-items: stretch; justify-content: space-between; gap: 24px; padding: 30px 36px; }
-.hero-copy { max-width: 620px; }
+.dashboard-hero { position: relative; overflow: hidden; border-radius: 16px; background: var(--purple-dark); color: #fff; display: flex; align-items: stretch; justify-content: space-between; gap: 24px; padding: 34px 40px; }
+.hero-copy { position: relative; z-index: 1; max-width: 600px; }
+.hero-weave { position: absolute; right: -30px; top: -30px; width: 380px; height: 290px; transform: rotate(-8deg); opacity: .55; }
+.hero-next { position: relative; z-index: 1; backdrop-filter: blur(6px); }
 .hero-role { font-size: 13px; font-weight: 700; color: #cfe9bb; margin: 0 0 6px; }
 .hero-copy h1 { font-size: 30px; letter-spacing: -1px; line-height: 1.15; margin: 0 0 10px; }
 .hero-copy > p:not(.hero-role) { font-size: 15px; line-height: 1.6; color: #e9e1f2; margin-bottom: 20px; }
-.hero-next { flex: none; align-self: center; display: flex; flex-direction: column; gap: 4px; min-width: 210px; padding: 18px 20px; border-radius: 12px; background: #ffffff14; border: 1px solid #ffffff2e; color: #fff; transition: background-color .15s; }
-.hero-next:hover { background: #ffffff22; }
+.hero-next { flex: none; align-self: center; display: flex; flex-direction: column; gap: 4px; min-width: 220px; padding: 18px 20px; border-radius: 12px; background: #32194cc7; border: 1px solid #ffffff3d; color: #fff; transition: background-color .15s; }
+.hero-next:hover { background: #4a2a70d9; }
 .hero-next strong { font-family: var(--font-mono); font-size: 36px; line-height: 1; }
 .hero-next span { font-size: 14px; color: #e9e1f2; }
 .hero-next em { margin-top: 10px; font-style: normal; font-size: 13px; font-weight: 750; display: flex; align-items: center; gap: 4px; color: #d6f5bd; }
@@ -370,24 +373,68 @@ button:disabled { opacity: .55; }
 .auth-error-box { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: var(--page); color: var(--ink); }
 .auth-error-box p { margin: 0; max-width: 520px; font-size: 14px; color: var(--red-text); background: #fff0f2; border: 1px solid #f1d3d2; padding: 14px 18px; border-radius: 10px; }
 .auth-error-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.login-shell { min-height: 100vh; background: var(--page); display: flex; flex-direction: column; }
-.login-container { width: 100%; max-width: 1180px; margin: 0 auto; padding: 24px 28px 28px; flex: 1; display: flex; flex-direction: column; gap: 24px; }
-.login-topbar, .login-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-.login-main { width: 100%; max-width: 480px; margin: 32px auto; }
-.login-form-panel { padding: 28px; display: flex; flex-direction: column; }
-.login-form-panel h1 { font-size: 28px; letter-spacing: -.8px; margin: 0 0 8px; color: var(--purple-dark); }
-.login-subtitle { font-size: 14px; line-height: 1.6; color: var(--muted); margin-bottom: 22px; }
-.login-form { display: grid; gap: 14px; }
-.login-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--text-2); }
-.login-form input { width: 100%; height: 44px; border: 1px solid #cfd8cd; background: #fff; border-radius: 8px; padding: 0 12px; color: var(--ink); font-size: 14px; }
-.login-form input:focus-visible { border-color: var(--purple); outline: 2px solid var(--focus); outline-offset: 1px; }
+/* ---------- Weave motif ---------- */
+/* Threads slide in once on load (warp after weft), then the over-crossings settle on top. */
+.weave { display: block; }
+.weave-thread { animation: weave-in .7s cubic-bezier(.2, .7, .2, 1) both; transform-box: fill-box; }
+.weave-thread-v { animation-name: weave-in-v; }
+.weave-over { animation: fade-in .35s ease-out 900ms both; }
+@keyframes weave-in { from { transform: translateX(-105%); } to { transform: none; } }
+@keyframes weave-in-v { from { transform: translateY(-105%); } to { transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Login ---------- */
+/* Split screen: the brand side carries the headline, real product flow and the weave; the form stays plain and fast. */
+.login-shell { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(400px, .9fr); background: var(--surface); }
+.login-brand { position: relative; overflow: hidden; background: var(--purple-dark); color: #fff; padding: 40px 56px; display: flex; flex-direction: column; gap: 40px; }
+.login-brand-mark { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; letter-spacing: -1px; }
+.login-brand-mark .brand-mark { background: #fff; color: var(--purple); }
+.brand-accent-light { color: #c4f3a3; }
+.login-brand-copy { position: relative; z-index: 1; max-width: 560px; margin-top: auto; }
+.login-brand-copy h1 { font-size: clamp(34px, 4.2vw, 56px); line-height: 1.04; letter-spacing: -2px; font-weight: 800; margin: 0 0 18px; }
+.login-brand-copy h1 em { font-style: normal; color: #c4f3a3; }
+.login-brand-copy p { font-size: 16px; line-height: 1.6; color: #e4daf0; margin: 0; max-width: 480px; }
+.login-flow { position: relative; z-index: 1; list-style: none; margin: 0; padding: 0; display: grid; gap: 0; max-width: 460px; }
+.login-flow li { position: relative; display: flex; gap: 14px; padding: 0 0 18px; }
+.login-flow li:not(:last-child)::before { content: ""; position: absolute; left: 17px; top: 36px; bottom: 2px; width: 2px; background: repeating-linear-gradient(to bottom, #c4f3a3 0 6px, transparent 6px 11px); opacity: .55; }
+.login-flow-step { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #ffffff1a; border: 1px solid #ffffff38; font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: #c4f3a3; }
+.login-flow li > span:last-child { display: flex; flex-direction: column; gap: 3px; padding-top: 2px; }
+.login-flow strong { font-size: 15px; }
+.login-flow small { font-size: 13px; line-height: 1.45; color: #d9cde8; }
+/* Bottom-right and faded toward the copy, so no text ever sits on top of the threads. */
+.login-weave { position: absolute; right: -80px; bottom: -70px; width: 400px; height: 320px; transform: rotate(-8deg); -webkit-mask-image: linear-gradient(135deg, transparent 18%, #000 55%); mask-image: linear-gradient(135deg, transparent 18%, #000 55%); }
+.login-flow { max-width: 400px; }
+.login-panel { display: flex; flex-direction: column; justify-content: center; padding: 40px 56px; background: var(--page); }
+.login-card { width: 100%; max-width: 400px; margin: auto; animation: fade-in .4s ease-out 200ms both; }
+.login-card h2 { font-size: 30px; font-weight: 800; letter-spacing: -1px; margin: 0 0 8px; color: var(--ink); }
+.login-subtitle { font-size: 15px; line-height: 1.6; color: var(--muted); margin-bottom: 28px; }
+.login-form { display: grid; gap: 16px; }
+.login-form label { display: flex; flex-direction: column; gap: 7px; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.login-form input { width: 100%; height: 50px; border: 1.5px solid #d3dbd1; background: #fff; border-radius: 10px; padding: 0 14px; color: var(--ink); font-size: 15px; transition: border-color .15s; }
+.login-form input:hover:not(:disabled) { border-color: #b9c4b6; }
+.login-form input:focus-visible { border-color: var(--purple); outline: 3px solid #e2d5f2; outline-offset: 0; }
 .password-field { position: relative; display: flex; align-items: center; }
-.password-field input { padding-right: 46px; }
-.password-field .icon-button { position: absolute; right: 2px; }
-.login-submit { margin-top: 4px; font-size: 14px; }
-.login-security-note { margin-top: 22px; padding-top: 16px; display: flex; align-items: flex-start; gap: 9px; font-size: 12px; line-height: 1.5; color: var(--muted); border-top: 1px solid var(--line); }
-.login-security-note svg { color: var(--green-text); margin-top: 1px; }
-.login-footer { padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.password-field input { padding-right: 50px; }
+.password-field .icon-button { position: absolute; right: 4px; }
+.login-submit { min-height: 52px; margin-top: 6px; font-size: 15px; border-radius: 10px; }
+.button-spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #ffffff55; border-top-color: #fff; animation: spin .7s linear infinite; }
+.login-security-note { display: flex; align-items: flex-start; gap: 8px; margin: 24px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.login-security-note svg { color: var(--green-text); margin-top: 2px; flex: none; }
+.login-footer { margin-top: 32px; text-align: center; color: var(--muted); font-size: 12px; }
+@media (max-width: 960px) {
+  .login-shell { grid-template-columns: 1fr; }
+  .login-brand { padding: 28px 20px 32px; gap: 28px; }
+  .login-brand-copy { margin-top: 12px; }
+  .login-brand-copy h1 { font-size: 34px; letter-spacing: -1.2px; }
+  .login-brand-copy p { font-size: 15px; }
+  .login-flow { display: none; }
+  .login-weave { width: 220px; height: 170px; right: -70px; top: -40px; bottom: auto; opacity: .5; -webkit-mask-image: linear-gradient(225deg, #000 40%, transparent 85%); mask-image: linear-gradient(225deg, #000 40%, transparent 85%); }
+  .login-brand-copy h1, .login-brand-copy p { max-width: 88%; }
+  .login-panel { padding: 32px 20px 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .weave-thread, .weave-over, .login-card, .button-spinner { animation: none; }
+}
 
 /* ---------- Responsive ---------- */
 .mobile-menu, .mobile-close, .mobile-overlay { display: none; }
@@ -418,6 +465,7 @@ button:disabled { opacity: .55; }
   .account-button { padding-left: 0; border: 0; }
   .content-area { padding: 20px 16px; }
   .dashboard-hero { flex-direction: column; padding: 24px 20px; }
+  .hero-weave { width: 240px; height: 180px; right: -60px; top: -40px; opacity: .35; }
   .hero-copy h1 { font-size: 24px; }
   .hero-next { align-self: stretch; min-width: 0; }
   .stat-card { min-height: 140px; }

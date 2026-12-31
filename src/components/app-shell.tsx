@@ -97,8 +97,8 @@ function ShellContent({ children }: { children: React.ReactNode }) {
         </nav>
         <div className="sidebar-spacer" />
         <div className="sidebar-bottom">
-          <span>Data sintetis</span>
-          <span>v1.0</span>
+          <span className={`avatar ${company.role}`}>{company.initials}</span>
+          <span className="sidebar-role">{company.role === "buyer" ? "Workspace Buyer" : "Workspace Producer"}</span>
         </div>
       </aside>
       <div className="main-area">
@@ -110,23 +110,18 @@ function ShellContent({ children }: { children: React.ReactNode }) {
             Workspace <span>/</span> <strong>{current}</strong>
           </div>
           <div className="topbar-actions">
-            {ready && (
-              <span className="synthetic-chip">
-                {dataMode === "database" ? "Data sintetis · database" : dataMode === "error" ? "API bermasalah" : "Data sintetis · lokal"}
-              </span>
-            )}
             <Link className="icon-button top-icon" href="/deals" aria-label={pending > 0 ? `${pending} deal menunggu persetujuan` : "Deal room"}>
               <Bell size={18} />
               {pending > 0 && <i />}
             </Link>
             <button
               className="icon-button top-icon"
-              title={dataMode === "database" ? "Muat ulang data dari database" : "Reset data sintetis lokal"}
-              aria-label={dataMode === "database" ? "Muat ulang data dari database" : "Reset data sintetis lokal"}
+              title={dataMode === "database" ? "Muat ulang data" : "Reset data lokal"}
+              aria-label={dataMode === "database" ? "Muat ulang data" : "Reset data lokal"}
               disabled={!ready}
               onClick={() => {
                 // A database reload is harmless; only the local reset discards work, so only it asks first.
-                if (dataMode === "database" || window.confirm("Reset data sintetis lokal ke kondisi awal?")) reset();
+                if (dataMode === "database" || window.confirm("Reset data lokal ke kondisi awal?")) reset();
               }}
             >
               <RotateCcw size={17} />
@@ -168,7 +163,8 @@ function ShellContent({ children }: { children: React.ReactNode }) {
         </header>
         <main className="content-area">{ready ? children : <RouteLoading label="Memuat data workspace..." />}</main>
         <footer className="app-footer">
-          <span>© 2026 ReWeave · Seluruh perusahaan dan transaksi adalah data sintetis</span>
+          <span>© 2026 ReWeave</span>
+          <span>Nama perusahaan dan transaksi dalam demo ini fiktif.</span>
         </footer>
       </div>
       {menuOpen && <button className="mobile-overlay" aria-label="Tutup menu" onClick={() => setMenuOpen(false)} />}

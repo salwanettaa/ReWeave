@@ -258,7 +258,7 @@ function DealRoom() {
       <div className="deal-title-row">
         <div>
           <span className="deal-id">
-            {deal.id} · data sintetis
+            {deal.id}
           </span>
           <h1>{listing.title}</h1>
           <p>
@@ -382,7 +382,7 @@ function DealRoom() {
               <span>
                 <FileText size={16} /> Tool execution log
               </span>
-              <Badge tone="neutral">{apiMode ? "Database" : "Data sintetis"} · {deal.entries.length} langkah</Badge>
+              <Badge tone="neutral">{deal.entries.length} langkah</Badge>
             </div>
             {deal.entries.map((entry, index) => (
               <div className="tool-row" key={`tool-${index}`}>
@@ -400,7 +400,7 @@ function DealRoom() {
           <section className="panel economics-panel">
             <SectionHeading
               title="Rincian ekonomi"
-              description={apiMode ? "Dihitung oleh fungsi server, bukan oleh model AI." : "Dihitung dari tabel tarif sintetis v1, bukan oleh model AI."}
+              description={apiMode ? "Dihitung oleh fungsi server, bukan oleh model AI." : "Dihitung dari tabel tarif, bukan oleh model AI."}
             />
             {manual && (
               <section role="status">
@@ -523,7 +523,7 @@ function DealRoom() {
                   )}
                 </div>
                 <p className="draft-disclaimer">
-                  Draft perjanjian ini menggunakan data sintetis dan belum merupakan kontrak hukum yang mengikat.
+                  Draft ini belum merupakan kontrak hukum yang mengikat.
                 </p>
               </>
             ) : (

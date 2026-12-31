@@ -368,7 +368,7 @@ export default function ListingsPage() {
             <section className="panel upload-panel">
               <SectionHeading
                 title="Tambahkan material"
-                description="Unggah laporan atau mulai dari contoh data sintetis."
+                description="Unggah laporan sisa produksi, atau coba salah satu contoh laporan."
               />
               <input
                 ref={fileRef}
@@ -389,7 +389,7 @@ export default function ListingsPage() {
                 <small>PDF atau CSV · maksimal 5 MB</small>
               </button>
               <div className="sample-heading">
-                <span>CONTOH DOKUMEN SINTETIS</span>
+                <span>Atau pakai contoh laporan</span>
                 <i />
               </div>
               <div className="sample-grid">

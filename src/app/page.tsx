@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, ChartNoAxesCombined, ChevronRight, CircleDollarSign, FileText, Handshake, Leaf, PackageCheck, Plus, Search } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, EmptyState, SectionHeading, StatusBadge } from "@/components/demo-ui";
+import { WeaveMotif } from "@/components/weave-motif";
 import { companies, economics, number, rupiah } from "@/lib/demo";
 
 export default function HomePage() {
@@ -37,6 +38,7 @@ export default function HomePage() {
           {buyer ? "Cari pasokan material" : "Unggah laporan material sisa"}
         </Link>
       </div>
+      <WeaveMotif className="hero-weave" cols={8} rows={6} />
       <Link href="/deals" className="hero-next">
         {pendingApproval > 0
           ? <><strong>{pendingApproval}</strong><span>deal menunggu persetujuan</span></>
@@ -46,7 +48,7 @@ export default function HomePage() {
     </section>
 
     <div className="welcome-row">
-      <div><h2>Ringkasan workspace</h2><p>Angka dihitung dari {dataMode === "database" ? "database" : "penyimpanan lokal"}. Semua perusahaan dan transaksi adalah data sintetis.</p></div>
+      <div><h2>Ringkasan workspace</h2><p>{dataMode === "database" ? "Angka terbaru dari deal yang tercatat di workspace Anda." : "Angka dari data yang tersimpan di browser ini."}</p></div>
     </div>
     <div className="stats-grid">
       <div className="stat-card"><span className="stat-icon stat-purple"><FileText size={20} /></span><span className="stat-label">Kebutuhan aktif</span><strong>{number(activeRequirements)} <small>profil</small></strong><div className="stat-bottom"><Badge tone="purple">Input perusahaan</Badge></div></div>
@@ -76,7 +78,7 @@ export default function HomePage() {
     </div>
 
     <div className="bottom-grid">
-      <div className="insight-card"><span className="insight-icon"><ChartNoAxesCombined size={20} /></span><div><h3>{rupiah(revenue)} <small>nilai material disepakati</small></h3><p>Hanya dari deal yang disetujui kedua pihak. Ini nilai kesepakatan pada data sintetis, bukan bukti pembayaran.</p></div></div>
+      <div className="insight-card"><span className="insight-icon"><ChartNoAxesCombined size={20} /></span><div><h3>{rupiah(revenue)} <small>nilai material disepakati</small></h3><p>Hanya dari deal yang disetujui kedua pihak. Ini nilai kesepakatan, bukan bukti pembayaran.</p></div></div>
       <div className="impact-card"><span className="insight-icon"><Leaf size={20} /></span><div><h3>Emisi CO₂ belum dihitung</h3><p>Faktor emisi dan metode yang terverifikasi belum tersedia, jadi angka emisi tidak ditampilkan.</p></div></div>
     </div>
   </div>;
