@@ -5,7 +5,6 @@ import { useParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState } from "react";
 import {
   ArrowLeft,
-  ArrowRight,
   Bot,
   Check,
   CheckCircle2,
@@ -17,7 +16,6 @@ import {
   LockKeyhole,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   X,
 } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
@@ -259,12 +257,12 @@ function DealRoom() {
       </Link>
       <div className="deal-title-row">
         <div>
-          <span className="eyebrow">
-            {deal.id} · DATA SINTETIS
+          <span className="deal-id">
+            {deal.id} · data sintetis
           </span>
           <h1>{listing.title}</h1>
           <p>
-            PT Tekstil Maju Jaya <span>↔</span> {buyer.name} · {number(listing.quantity)} kg
+            PT Tekstil Maju Jaya dan {buyer.name} · {number(listing.quantity)} kg
           </p>
         </div>
         <StatusBadge status={needsHuman ? "NEEDS_HUMAN" : deal.status} />
@@ -289,14 +287,9 @@ function DealRoom() {
       <div className="deal-columns">
         <section className="panel negotiation-panel">
           <SectionHeading
-            kicker="MULTI-AGENT WORKFLOW"
             title="Riwayat negosiasi"
-            description="Tinjau penawaran dan keputusan agen."
-            action={
-              <Badge tone="purple">
-                <Sparkles size={13} /> {apiMode ? "AI Engine" : "Data sintetis"}
-              </Badge>
-            }
+            description="Agen Producer dan agen Buyer bertukar tawaran. Harga privat masing-masing pihak tidak pernah dikirim ke agen lawan."
+            action={<Badge tone="neutral">{apiMode ? "Dijalankan di server" : "Simulasi lokal"}</Badge>}
           />
           {deal.status === "NEEDS_INFORMATION" && (
             <p role="status">{deal.reason || "Perlu informasi tambahan."}</p>
@@ -336,16 +329,16 @@ function DealRoom() {
           {!needsHuman && deal.status === "MATCHED" ? (
             <div className="negotiation-empty">
               <span>
-                <Bot size={32} />
+                <Handshake size={30} />
               </span>
               <h3>Dua agen siap bernegosiasi</h3>
-              <p>Jalankan negosiasi multi-agent untuk meninjau penawaran, biaya, dan persetujuan akhir.</p>
+              <p>Agen akan bertukar maksimal 3 putaran tawaran. Hasilnya tetap harus disetujui kedua perusahaan.</p>
               <button
                 className="button button-primary"
                 disabled={running || !isParty}
                 onClick={runNegotiation}
               >
-                Jalankan negosiasi <ArrowRight size={16} />
+                Jalankan negosiasi
               </button>
             </div>
           ) : (
@@ -406,9 +399,8 @@ function DealRoom() {
         <aside className="deal-side">
           <section className="panel economics-panel">
             <SectionHeading
-              kicker="DETERMINISTIC ENGINE"
               title="Rincian ekonomi"
-              description={apiMode ? "Data dari workspace" : "Tarif sintetis v1"}
+              description={apiMode ? "Dihitung oleh fungsi server, bukan oleh model AI." : "Dihitung dari tabel tarif sintetis v1, bukan oleh model AI."}
             />
             {manual && (
               <section role="status">
@@ -434,9 +426,9 @@ function DealRoom() {
           </section>
           <section className="panel approval-panel">
             <SectionHeading
-              kicker="HUMAN CHECKPOINT 02"
+              kicker="Tinjauan manusia 2 dari 2"
               title="Persetujuan bersama"
-              description={`Syarat versi ${deal.termsVersion || "—"} · hanya kedua perusahaan dapat menyetujui.`}
+              description={deal.termsVersion ? `Syarat versi ${deal.termsVersion}. Deal selesai hanya jika kedua perusahaan menyetujui versi yang sama.` : "Belum ada syarat untuk disetujui."}
             />
             {hasTerms ? (
               <>

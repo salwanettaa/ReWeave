@@ -1,27 +1,25 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ArrowUpRight,
   Bell,
   ChevronDown,
-  CircleHelp,
   Handshake,
   LayoutDashboard,
-  Leaf,
   LogOut,
   Menu,
   PackageOpen,
   Recycle,
+  RotateCcw,
   Search,
-  Sparkles,
   X,
 } from "lucide-react";
 import { useState } from "react";
 import type { DemoAccountId } from "@/lib/demo-accounts";
 import { DemoProvider, useDemo } from "@/components/demo-provider";
 import { LoginScreen } from "@/components/login-screen";
+import { RouteLoading } from "@/components/route-loading";
 
 const nav = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -30,9 +28,21 @@ const nav = [
   { href: "/deals", label: "Deal Room", icon: Handshake },
 ];
 
+// Rendered inside each nav Link: while that link's navigation is pending it shows a
+// fixed progress bar across the top of the viewport and marks the link as busy.
+function NavPending() {
+  const { pending } = useLinkStatus();
+  return (
+    <>
+      <span className={`nav-pending ${pending ? "is-pending" : ""}`} aria-hidden="true" />
+      {pending && <span className="route-progress" role="progressbar" aria-label="Memuat halaman" />}
+    </>
+  );
+}
+
 function ShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { authenticated, login, logout, company, state, reset, dataMode, apiError } = useDemo();
+  const { authenticated, ready, login, logout, company, state, reset, dataMode } = useDemo();
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
 
@@ -44,52 +54,51 @@ function ShellContent({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
-  const pending = state.deals.filter((deal) => deal.status === "PENDING_APPROVAL").length;
+  const pending = ready ? state.deals.filter((deal) => deal.status === "PENDING_APPROVAL").length : 0;
+  const current = nav.find((item) => item.href === pathname)?.label ?? "Deal Room";
   return (
     <div className="app-frame">
       <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
         <div className="brand-row">
           <Link href="/" className="brand" onClick={() => setMenuOpen(false)}>
             <span className="brand-mark">
-              <Recycle size={23} strokeWidth={2.4} />
+              <Recycle size={22} strokeWidth={2.4} />
             </span>
             <span>
               re<span className="brand-accent">weave</span>
-              <small>circular exchange</small>
             </span>
           </Link>
           <button className="mobile-close icon-button" aria-label="Tutup menu" onClick={() => setMenuOpen(false)}>
             <X size={18} />
           </button>
         </div>
-        <div className="workspace-label">WORKSPACE</div>
         <nav className="nav-list" aria-label="Navigasi utama">
-          {nav.map(({ href, label, icon: Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              className={`nav-link ${pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)) ? "active" : ""}`}
-              onClick={() => setMenuOpen(false)}
-            >
-              <Icon size={19} strokeWidth={1.9} />
-              <span>{label}</span>
-              {href === "/deals" && pending > 0 && <span className="nav-count">{pending}</span>}
-            </Link>
-          ))}
+          {nav.map(({ href, label, icon: Icon }) => {
+            const active = pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`nav-link ${active ? "active" : ""}`}
+                aria-current={active ? "page" : undefined}
+                onClick={() => setMenuOpen(false)}
+              >
+                <Icon size={19} strokeWidth={1.9} aria-hidden="true" />
+                <span>{label}</span>
+                {href === "/deals" && pending > 0 && (
+                  <span className="nav-count" aria-label={`${pending} menunggu persetujuan`}>
+                    {pending}
+                  </span>
+                )}
+                <NavPending />
+              </Link>
+            );
+          })}
         </nav>
         <div className="sidebar-spacer" />
-        <div className="sidebar-note">
-          <span className="note-icon">
-            <Sparkles size={17} />
-          </span>
-          <strong>From waste to worth.</strong>
-          <p>Temukan nilai baru dari setiap material sisa produksi.</p>
-          <Link href="/listings">
-            Jelajahi peluang <ArrowUpRight size={14} />
-          </Link>
-        </div>
         <div className="sidebar-bottom">
-          <span className="live-dot" /> DATA SINTETIS <span>v1.0</span>
+          <span>Data sintetis</span>
+          <span>v1.0</span>
         </div>
       </aside>
       <div className="main-area">
@@ -98,34 +107,38 @@ function ShellContent({ children }: { children: React.ReactNode }) {
             <Menu size={22} />
           </button>
           <div className="breadcrumb">
-            Workspace <span>/</span> <strong>{nav.find((item) => item.href === pathname)?.label ?? "Deal Room"}</strong>
+            Workspace <span>/</span> <strong>{current}</strong>
           </div>
           <div className="topbar-actions">
-            <span className="synthetic-chip">
-              <span className="live-dot" /> {dataMode === "database" ? "Data Sintetis · Database API" : dataMode === "error" ? "API bermasalah" : "Data Sintetis · Lokal"}
-            </span>
-            <Link className="icon-button top-icon" href="/deals" aria-label="Deal yang menunggu persetujuan">
+            {ready && (
+              <span className="synthetic-chip">
+                {dataMode === "database" ? "Data sintetis · database" : dataMode === "error" ? "API bermasalah" : "Data sintetis · lokal"}
+              </span>
+            )}
+            <Link className="icon-button top-icon" href="/deals" aria-label={pending > 0 ? `${pending} deal menunggu persetujuan` : "Deal room"}>
               <Bell size={18} />
               {pending > 0 && <i />}
             </Link>
             <button
               className="icon-button top-icon"
-              title={dataMode === "database" ? "Muat ulang data database" : "Reset data sintetis lokal"}
-              aria-label="Reset atau muat ulang data"
+              title={dataMode === "database" ? "Muat ulang data dari database" : "Reset data sintetis lokal"}
+              aria-label={dataMode === "database" ? "Muat ulang data dari database" : "Reset data sintetis lokal"}
+              disabled={!ready}
               onClick={() => {
-                if (
-                  window.confirm(
-                    dataMode === "database" ? "Muat ulang data workspace dari database?" : "Reset data sintetis lokal ke kondisi awal?"
-                  )
-                ) {
-                  reset();
-                }
+                // A database reload is harmless; only the local reset discards work, so only it asks first.
+                if (dataMode === "database" || window.confirm("Reset data sintetis lokal ke kondisi awal?")) reset();
               }}
             >
-              <CircleHelp size={18} />
+              <RotateCcw size={17} />
             </button>
             <div className="account-wrap">
-              <button className="account-button" onClick={() => setAccountOpen(!accountOpen)} aria-expanded={accountOpen}>
+              <button
+                className="account-button"
+                onClick={() => setAccountOpen(!accountOpen)}
+                onKeyDown={(event) => event.key === "Escape" && setAccountOpen(false)}
+                aria-expanded={accountOpen}
+                aria-haspopup="menu"
+              >
                 <span className={`avatar ${company.role}`}>{company.initials}</span>
                 <span className="account-copy">
                   <strong>{company.name}</strong>
@@ -136,8 +149,9 @@ function ShellContent({ children }: { children: React.ReactNode }) {
                 <ChevronDown size={16} />
               </button>
               {accountOpen && (
-                <div className="account-menu">
+                <div className="account-menu" role="menu" onKeyDown={(event) => event.key === "Escape" && setAccountOpen(false)}>
                   <button
+                    role="menuitem"
                     className="logout-menu-button"
                     onClick={() => {
                       setAccountOpen(false);
@@ -145,24 +159,16 @@ function ShellContent({ children }: { children: React.ReactNode }) {
                     }}
                   >
                     <LogOut size={15} />
-                    <span>Keluar (Logout)</span>
+                    <span>Keluar</span>
                   </button>
                 </div>
               )}
             </div>
           </div>
         </header>
-        {dataMode === "error" && (
-          <p className="form-error" role="alert">
-            API database gagal dimuat: {apiError}. Data lokal tidak ditampilkan agar data perusahaan lain tidak tertukar.
-          </p>
-        )}
-        <main className="content-area">{children}</main>
+        <main className="content-area">{ready ? children : <RouteLoading label="Memuat data workspace..." />}</main>
         <footer className="app-footer">
-          <span>© 2026 ReWeave · Dataset 100% sintetis</span>
-          <span>
-            <Leaf size={14} /> Merajut kembali nilai material industri
-          </span>
+          <span>© 2026 ReWeave · Seluruh perusahaan dan transaksi adalah data sintetis</span>
         </footer>
       </div>
       {menuOpen && <button className="mobile-overlay" aria-label="Tutup menu" onClick={() => setMenuOpen(false)} />}

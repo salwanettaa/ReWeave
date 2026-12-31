@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
+import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
 import { AppShell } from "@/components/app-shell";
 import { isDemoAccountId } from "@/lib/server/demo-context";
 
+// Typefaces from docs/design.md: Plus Jakarta Sans for UI, JetBrains Mono for IDs, amounts, and the tool log.
+const sans = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-plus-jakarta", display: "swap" });
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono", display: "swap" });
+
 export const metadata: Metadata = {
-  title: "ReWeave — B2B Circular Material Sourcing & Multi-Agent Negotiation",
+  title: "ReWeave: sourcing material sisa industri",
   description:
-    "Platform B2B Industrial Symbiosis berbasis Multi-Agent AI dan Dual Human-in-the-Loop (Data Sintetis).",
+    "Workspace B2B untuk mencocokkan material sisa industri dengan kebutuhan pabrik, dengan negosiasi agen dan persetujuan dua pihak (data sintetis).",
 };
 
 export default async function RootLayout({
@@ -20,7 +25,7 @@ export default async function RootLayout({
   const accountId = workspace && isDemoAccountId(workspace) ? workspace : null;
 
   return (
-    <html lang="id" className="h-full antialiased font-sans">
+    <html lang="id" className={`${sans.variable} ${mono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <AppShell userId={context.get("x-rw-user") ?? ""} initialAuthenticated={Boolean(accountId)} initialAccountId={accountId ?? "buyer-nusantara"}>
           {children}

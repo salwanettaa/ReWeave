@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Box, ChartNoAxesCombined, CheckCircle2, CircleDollarSign, FileText, Handshake, Leaf, PackageCheck, Plus, Search, Sparkles, TrendingUp } from "lucide-react";
+import { ArrowRight, ChartNoAxesCombined, ChevronRight, CircleDollarSign, FileText, Handshake, Leaf, PackageCheck, Plus, Search } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, EmptyState, SectionHeading, StatusBadge } from "@/components/demo-ui";
 import { companies, economics, number, rupiah } from "@/lib/demo";
 
 export default function HomePage() {
   const { state, company, dataMode } = useDemo();
+  const buyer = company.role === "buyer";
   const completed = state.deals.filter((deal) => deal.status === "EXECUTED").map((deal) => {
     if (deal.economic) return { quantity: deal.economic.quantity, material: deal.economic.material, savings: deal.economic.savings ?? 0, producerNetBenefit: deal.economic.producerNetBenefit ?? 0 };
     const listing = state.listings.find((item) => item.id === deal.listingId);
@@ -17,21 +18,66 @@ export default function HomePage() {
     return { quantity: result.quantity, material: result.material, savings: result.savings, producerNetBenefit: result.material };
   }).filter((item) => item !== null);
   const diverted = completed.reduce((sum, item) => sum + item.quantity, 0);
-  const economicMetric = completed.reduce((sum, item) => sum + (company.role === "buyer" ? item.savings : item.producerNetBenefit), 0);
+  const economicMetric = completed.reduce((sum, item) => sum + (buyer ? item.savings : item.producerNetBenefit), 0);
   const revenue = completed.reduce((sum, item) => sum + item.material, 0);
   const activeRequirements = state.requirements.filter((item) => item.status === "ACTIVE").length;
   const activeListings = state.listings.filter((item) => item.status === "ACTIVE").length;
+  const pendingApproval = state.deals.filter((deal) => deal.status === "PENDING_APPROVAL").length;
+  const running = state.deals.filter((deal) => !["EXECUTED", "FAILED", "REJECTED"].includes(deal.status)).length;
+
   return <div className="page-stack">
-    <div className="dashboard-hero"><div className="hero-copy"><span className="hero-kicker"><Sparkles size={14} /> CIRCULAR INTELLIGENCE WORKSPACE</span><h1>Selamat datang di <em>ReWeave.</em></h1><p>Hubungkan kebutuhan produksi dengan material sisa yang bernilai. Setiap peluang ditinjau, dihitung, dan disetujui bersama.</p><div className="hero-actions"><Link href={company.role === "buyer" ? "/requirements" : "/listings"} className="button button-white">{company.role === "buyer" ? "Cari pasokan material" : "Tambahkan material sisa"} <ArrowRight size={17} /></Link><Link href="/deals" className="hero-link">Lihat deal room <ArrowUpRight size={16} /></Link></div></div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit orbit-three" /><div className="art-card art-card-top"><span><Box size={17} /></span> MATERIAL SURPLUS <strong>→</strong></div><div className="art-card art-card-bottom"><span><Leaf size={17} /></span> NILAI BARU <strong>↗</strong></div><div className="art-center"><Leaf size={48} /></div></div></div>
-    <div className="welcome-row"><div><span className="eyebrow">OVERVIEW</span><h2>Ringkasan workspace</h2><p>Aktivitas pengadaan &amp; transaksi dari {dataMode === "database" ? "database (data sintetis)" : "penyimpanan lokal (data sintetis)"}.</p></div><Badge tone="purple"><span className="live-dot" /> {dataMode === "database" ? "Database API · Data Sintetis" : "Data Sintetis"}</Badge></div>
-    <div className="stats-grid">
-      <div className="stat-card"><span className="stat-icon stat-purple"><FileText size={20} /></span><span className="stat-label">Kebutuhan aktif</span><strong>{number(activeRequirements)} <small>profil</small></strong><div className="stat-bottom"><Badge tone="purple">Input perusahaan</Badge><span>Buyer</span></div></div>
-      <div className="stat-card"><span className="stat-icon stat-green"><PackageCheck size={20} /></span><span className="stat-label">Material terdaftar</span><strong>{number(activeListings)} <small>listing</small></strong><div className="stat-bottom"><Badge tone="green">Dikonfirmasi user</Badge><span>Producer</span></div></div>
-      <div className="stat-card"><span className="stat-icon stat-lime"><Leaf size={20} /></span><span className="stat-label">Material dialihkan</span><strong>{number(diverted)} <small>kg</small></strong><div className="stat-bottom"><Badge tone="green">Deal disetujui</Badge><span>Data sintetis</span></div></div>
-      <div className="stat-card"><span className="stat-icon stat-pink"><CircleDollarSign size={20} /></span><span className="stat-label">{company.role === "buyer" ? "Estimasi hemat buyer" : "Manfaat material Producer"}</span><strong className="money-stat">{rupiah(economicMetric)}</strong><div className="stat-bottom"><Badge tone="purple">Estimasi sistem</Badge><span>Data sintetis</span></div></div>
+    <section className="dashboard-hero">
+      <div className="hero-copy">
+        <p className="hero-role">{buyer ? "Buyer" : "Producer"} · {company.city}</p>
+        <h1>{company.name}</h1>
+        <p>{buyer
+          ? "Cari material sisa yang lolos spesifikasi produksi, lalu bandingkan biaya sampai pabrik dengan supplier biasa sebelum Anda menyetujui."
+          : "Unggah laporan sisa produksi, periksa hasil ekstraksi, lalu tawarkan material ke Buyer yang cocok."}</p>
+        <Link href={buyer ? "/requirements" : "/listings"} className="button button-white">
+          {buyer ? "Cari pasokan material" : "Unggah laporan material sisa"}
+        </Link>
+      </div>
+      <Link href="/deals" className="hero-next">
+        {pendingApproval > 0
+          ? <><strong>{pendingApproval}</strong><span>deal menunggu persetujuan</span></>
+          : <><strong>{running}</strong><span>deal room berjalan</span></>}
+        <em>Buka deal room <ChevronRight size={15} aria-hidden="true" /></em>
+      </Link>
+    </section>
+
+    <div className="welcome-row">
+      <div><h2>Ringkasan workspace</h2><p>Angka dihitung dari {dataMode === "database" ? "database" : "penyimpanan lokal"}. Semua perusahaan dan transaksi adalah data sintetis.</p></div>
     </div>
-    <div className="dashboard-grid"><section className="panel activity-panel"><SectionHeading kicker="PIPELINE" title="Aktivitas terbaru" description="Deal baru muncul di sini saat kandidat dibuka." action={<Link href="/deals" className="text-link">Semua deal <ArrowUpRight size={15} /></Link>} />{state.deals.length === 0 ? <EmptyState icon={<Handshake size={26} />} title="Belum ada deal room" description="Mulai dari kebutuhan buyer atau unggah material sisa untuk menemukan peluang pertama." action={<Link href={company.role === "buyer" ? "/requirements" : "/listings"} className="button button-primary">Mulai sekarang <ArrowRight size={16} /></Link>} /> : <div className="activity-list">{state.deals.slice(0, 4).map((deal) => { const req = state.requirements.find((item) => item.id === deal.requirementId); const listing = state.listings.find((item) => item.id === deal.listingId); return <Link href={`/deals/${deal.id}`} className="activity-row" key={deal.id}><span className="activity-avatar"><Handshake size={18} /></span><span className="activity-name"><strong>{listing?.title ?? "Material"}</strong><small>{companies.find((item) => item.id === req?.companyId)?.name} · {number(listing?.quantity ?? 0)} kg</small></span><StatusBadge status={deal.status} /><ArrowUpRight size={17} /></Link>; })}</div>}</section>
-    <section className="panel quick-panel"><SectionHeading kicker="MULAI DI SINI" title="Aksi cepat" /><Link href="/requirements" className="quick-action"><span className="quick-icon purple"><Search size={20} /></span><span><strong>Definisikan kebutuhan</strong><small>Atur spesifikasi dan budget buyer</small></span><ArrowUpRight size={18} /></Link><Link href="/listings" className="quick-action"><span className="quick-icon green"><Plus size={20} /></span><span><strong>Unggah material sisa</strong><small>Review hasil sebelum matching</small></span><ArrowUpRight size={18} /></Link><Link href="/deals" className="quick-action"><span className="quick-icon lime"><Handshake size={20} /></span><span><strong>Tinjau deal room</strong><small>Negosiasi dan persetujuan ganda</small></span><ArrowUpRight size={18} /></Link></section></div>
-    <div className="bottom-grid"><div className="insight-card"><span className="insight-icon"><ChartNoAxesCombined size={20} /></span><div><span className="eyebrow">ECONOMIC INSIGHT</span><h3>{rupiah(revenue)} <small>nilai material disepakati</small></h3><p>Hanya dihitung dari deal dengan persetujuan kedua pihak pada dataset sintetis, bukan bukti pembayaran.</p></div><TrendingUp size={32} className="insight-watermark" /></div><div className="impact-card"><span className="insight-icon"><Leaf size={20} /></span><div><span className="eyebrow">DAMPAK LINGKUNGAN</span><h3>Emisi CO₂ belum dihitung</h3><p>Faktor emisi dan metode yang terverifikasi belum tersedia. Material dialihkan merepresentasikan transaksi disepakati pada dataset sintetis.</p></div><CheckCircle2 size={30} className="insight-watermark" /></div></div>
+    <div className="stats-grid">
+      <div className="stat-card"><span className="stat-icon stat-purple"><FileText size={20} /></span><span className="stat-label">Kebutuhan aktif</span><strong>{number(activeRequirements)} <small>profil</small></strong><div className="stat-bottom"><Badge tone="purple">Input perusahaan</Badge></div></div>
+      <div className="stat-card"><span className="stat-icon stat-green"><PackageCheck size={20} /></span><span className="stat-label">Material terdaftar</span><strong>{number(activeListings)} <small>listing</small></strong><div className="stat-bottom"><Badge tone="green">Dikonfirmasi manusia</Badge></div></div>
+      <div className="stat-card"><span className="stat-icon stat-green"><Leaf size={20} /></span><span className="stat-label">Material dialihkan</span><strong>{number(diverted)} <small>kg</small></strong><div className="stat-bottom"><Badge tone="green">Deal disetujui</Badge></div></div>
+      <div className="stat-card"><span className="stat-icon stat-purple"><CircleDollarSign size={20} /></span><span className="stat-label">{buyer ? "Estimasi hemat Buyer" : "Manfaat material Producer"}</span><strong className="money-stat">{rupiah(economicMetric)}</strong><div className="stat-bottom"><Badge tone="purple">Estimasi sistem</Badge></div></div>
+    </div>
+
+    <div className="dashboard-grid">
+      <section className="panel activity-panel">
+        <SectionHeading title="Aktivitas terbaru" description="Deal room muncul di sini begitu kandidat dibuka." action={<Link href="/deals" className="text-link">Semua deal</Link>} />
+        {state.deals.length === 0
+          ? <EmptyState icon={<Handshake size={26} />} title="Belum ada deal room" description={buyer ? "Buat kebutuhan material, lalu buka deal room dari kandidat pasokan yang cocok." : "Unggah laporan material sisa, lalu buka deal room dari kandidat Buyer yang cocok."} action={<Link href={buyer ? "/requirements" : "/listings"} className="button button-primary">{buyer ? "Buat kebutuhan" : "Unggah laporan"} <ArrowRight size={16} /></Link>} />
+          : <div className="activity-list">{state.deals.slice(0, 4).map((deal) => {
+            const req = state.requirements.find((item) => item.id === deal.requirementId);
+            const listing = state.listings.find((item) => item.id === deal.listingId);
+            return <Link href={`/deals/${deal.id}`} className="activity-row" key={deal.id}><span className="activity-avatar"><Handshake size={18} /></span><span className="activity-name"><strong>{listing?.title ?? "Material"}</strong><small>{companies.find((item) => item.id === req?.companyId)?.name} · {number(listing?.quantity ?? 0)} kg</small></span><StatusBadge status={deal.status} /><ChevronRight size={17} aria-hidden="true" /></Link>;
+          })}</div>}
+      </section>
+      <section className="panel quick-panel">
+        <SectionHeading title="Langkah berikutnya" />
+        {buyer
+          ? <Link href="/requirements" className="quick-action"><span className="quick-icon purple"><Search size={20} /></span><span><strong>Atur kebutuhan material</strong><small>Spesifikasi, volume, dan budget privat</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
+          : <Link href="/listings" className="quick-action"><span className="quick-icon green"><Plus size={20} /></span><span><strong>Unggah material sisa</strong><small>Periksa hasil ekstraksi sebelum matching</small></span><ChevronRight size={18} aria-hidden="true" /></Link>}
+        <Link href="/deals" className="quick-action"><span className="quick-icon green"><Handshake size={20} /></span><span><strong>Tinjau deal room</strong><small>Negosiasi agen dan persetujuan dua pihak</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
+      </section>
+    </div>
+
+    <div className="bottom-grid">
+      <div className="insight-card"><span className="insight-icon"><ChartNoAxesCombined size={20} /></span><div><h3>{rupiah(revenue)} <small>nilai material disepakati</small></h3><p>Hanya dari deal yang disetujui kedua pihak. Ini nilai kesepakatan pada data sintetis, bukan bukti pembayaran.</p></div></div>
+      <div className="impact-card"><span className="insight-icon"><Leaf size={20} /></span><div><h3>Emisi CO₂ belum dihitung</h3><p>Faktor emisi dan metode yang terverifikasi belum tersedia, jadi angka emisi tidak ditampilkan.</p></div></div>
+    </div>
   </div>;
 }

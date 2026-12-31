@@ -3,9 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight,
-  ArrowUpRight,
   Check,
+  ChevronRight,
   FileSpreadsheet,
   FileText,
   Package,
@@ -350,9 +349,8 @@ export default function ListingsPage() {
     <div className="page-stack">
       <div className="page-title-row">
         <div>
-          <span className="eyebrow">PRODUCER WORKSPACE</span>
           <h1>Material sisa</h1>
-          <p>Ubah laporan surplus menjadi peluang pasokan yang tervalidasi.</p>
+          <p>Unggah laporan sisa produksi, periksa hasil ekstraksi, lalu cocokkan dengan kebutuhan Buyer.</p>
         </div>
         <Badge tone="green">
           <ShieldCheck size={13} /> Review manusia wajib
@@ -362,14 +360,13 @@ export default function ListingsPage() {
         <EmptyState
           icon={<Package size={26} />}
           title="Ini adalah workspace Producer"
-          description="Beralih ke akun Producer (PT Tekstil Maju Jaya) melalui pemilih akun di kanan atas."
+          description="Halaman ini untuk Producer. Keluar lewat menu akun di kanan atas, lalu masuk dengan akun Producer (PT Tekstil Maju Jaya)."
         />
       ) : (
         <>
           <div className="upload-layout">
             <section className="panel upload-panel">
               <SectionHeading
-                kicker="MATERIAL INTAKE"
                 title="Tambahkan material"
                 description="Unggah laporan atau mulai dari contoh data sintetis."
               />
@@ -404,7 +401,6 @@ export default function ListingsPage() {
                     <strong>Sample A · Potensi cocok</strong>
                     <small>Katun-polyester · 500 kg · Cimahi</small>
                   </span>
-                  <ArrowUpRight size={16} />
                 </button>
                 <button disabled={loading || dirty || blocked} onClick={() => loadSample("B")}>
                   <span className="sample-icon purple">
@@ -414,7 +410,6 @@ export default function ListingsPage() {
                     <strong>Sample B · Kualitas rendah</strong>
                     <small>Grade C · perlu inspeksi</small>
                   </span>
-                  <ArrowUpRight size={16} />
                 </button>
               </div>
               <button
@@ -427,7 +422,7 @@ export default function ListingsPage() {
             </section>
             <section className="panel review-panel">
               <SectionHeading
-                kicker="HUMAN CHECKPOINT 01"
+                kicker="Tinjauan manusia 1 dari 2"
                 title={
                   selected
                     ? selected.status === "ACTIVE"
@@ -635,7 +630,6 @@ export default function ListingsPage() {
           <div className="listing-match-layout">
             <section className="panel">
               <SectionHeading
-                kicker="INVENTORY"
                 title="Listing saya"
                 description="Hanya listing aktif yang dapat dicocokkan."
               />
@@ -671,7 +665,7 @@ export default function ListingsPage() {
                         </small>
                       </span>
                       <StatusBadge status={item.status} />
-                      <ArrowRight size={16} />
+                      <ChevronRight size={16} aria-hidden="true" />
                     </button>
                   ))}
                 </div>
@@ -679,7 +673,6 @@ export default function ListingsPage() {
             </section>
             <section className="panel">
               <SectionHeading
-                kicker="OPPORTUNITY DISCOVERY"
                 title="Kandidat Buyer"
                 description={
                   active
@@ -704,7 +697,7 @@ export default function ListingsPage() {
               ) : matches.length === 0 ? (
                 <EmptyState
                   icon={<Search size={24} />}
-                  title="NO_MATCH - Tidak ada kandidat yang lolos"
+                  title="Tidak ada kandidat Buyer yang lolos"
                   description={[
                     ...new Set(reasons),
                     "Periksa jenis material, volume, radius, atau kualitas. Listing Grade C mungkin memerlukan pembeli dengan toleransi berbeda.",
@@ -734,7 +727,7 @@ export default function ListingsPage() {
                         {result.gaps.length > 0 && <small>{result.gaps.join(" / ")}</small>}
                       </div>
                       <button className="button button-outline" onClick={() => openDeal(requirement.id)}>
-                        Buka <ArrowUpRight size={15} />
+                        Buka deal room
                       </button>
                     </div>
                   ))}

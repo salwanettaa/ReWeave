@@ -168,8 +168,7 @@ export function DemoProvider({
     }
   }
 
-  if (authenticated && !ready) return <p role="status">Memuat workspace...</p>;
-  if (authenticated && dataMode === "error") {
+  if (authenticated && ready && dataMode === "error") {
     return (
       <div className="auth-error-box" role="alert">
         <p>{apiError}</p>
