@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, LogIn, Recycle, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, LockKeyhole, Recycle } from "lucide-react";
+import { WeaveMotif } from "@/components/weave-motif";
+
+const flow = [
+  { step: "01", title: "Producer mengunggah sisa produksi", body: "Laporan PDF atau CSV dibaca, lalu diperiksa manusia." },
+  { step: "02", title: "Dua agen saling menawar", body: "Harga dihitung server. Batas harga tiap pihak tetap rahasia." },
+  { step: "03", title: "Kedua pabrik menyetujui", body: "Deal selesai hanya jika syarat yang sama disetujui dua pihak." },
+];
 
 export function LoginScreen({
   onLogin,
@@ -25,91 +32,100 @@ export function LoginScreen({
 
   return (
     <div className="login-shell">
-      <div className="login-container">
-        <header className="login-topbar">
-          <div className="brand">
-            <span className="brand-mark">
-              <Recycle size={23} strokeWidth={2.4} />
-            </span>
-            <span>
-              re<span className="brand-accent">weave</span>
-            </span>
-          </div>
-          <span className="synthetic-chip">Data sintetis</span>
-        </header>
+      <section className="login-brand" aria-labelledby="login-headline">
+        <div className="login-brand-mark">
+          <span className="brand-mark">
+            <Recycle size={22} strokeWidth={2.4} />
+          </span>
+          <span>
+            re<span className="brand-accent-light">weave</span>
+          </span>
+        </div>
+        <div className="login-brand-copy">
+          <h1 id="login-headline">
+            Sisa produksi satu pabrik, <em>bahan baku</em> pabrik lain.
+          </h1>
+          <p>
+            ReWeave mencocokkan kain sisa pabrik tekstil dengan kebutuhan produsen furnitur dan upholstery, lalu menghitung biaya sampai pabrik sebelum ada yang setuju.
+          </p>
+        </div>
+        <ol className="login-flow">
+          {flow.map((item) => (
+            <li key={item.step}>
+              <span className="login-flow-step">{item.step}</span>
+              <span>
+                <strong>{item.title}</strong>
+                <small>{item.body}</small>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <WeaveMotif className="login-weave" cols={9} rows={7} />
+      </section>
 
-        <main className="login-main">
-          <section className="panel login-form-panel">
-            <h1>Masuk ke ReWeave</h1>
-            <p className="login-subtitle">
-              Buyer mencari material sisa untuk produksi. Producer menawarkan sisa produksinya. Keduanya menyetujui deal yang sama sebelum dianggap selesai.
-            </p>
+      <main className="login-panel">
+        <div className="login-card">
+          <h2>Masuk ke workspace</h2>
+          <p className="login-subtitle">Gunakan email perusahaan Buyer atau Producer Anda.</p>
 
-            <form className="login-form" onSubmit={handleSubmit}>
-              <label htmlFor="login-identifier">
-                Email individu
+          <form className="login-form" onSubmit={handleSubmit}>
+            <label htmlFor="login-identifier">
+              Email
+              <input
+                id="login-identifier"
+                type="email"
+                autoComplete="username"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="nama@perusahaan.com"
+                disabled={submitting}
+                required
+              />
+            </label>
+
+            <label htmlFor="login-password">
+              Password
+              <div className="password-field">
                 <input
-                  id="login-identifier"
-                  type="email"
-                  autoComplete="username"
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="nama@perusahaan.com"
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Password akun"
                   disabled={submitting}
                   required
                 />
-              </label>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+                  onClick={() => setShowPassword((prev) => !prev)}
+                >
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
+            </label>
 
-              <label htmlFor="login-password">
-                Password
-                <div className="password-field">
-                  <input
-                    id="login-password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Masukkan password akun"
-                    disabled={submitting}
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
-                    onClick={() => setShowPassword((prev) => !prev)}
-                  >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-              </label>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
 
-              {error && (
-                <p className="form-error" role="alert">
-                  {error}
-                </p>
-              )}
+            <button type="submit" className="button button-primary full login-submit" disabled={submitting}>
+              {submitting ? <span className="button-spinner" aria-hidden="true" /> : null}
+              {submitting ? "Memeriksa akun..." : "Masuk"}
+            </button>
+          </form>
 
-              <button type="submit" className="button button-primary full login-submit" disabled={submitting}>
-                <LogIn size={16} />
-                {submitting ? "Memeriksa akun..." : "Masuk"}
-              </button>
-            </form>
-
-            <div className="login-security-note">
-              <ShieldCheck size={16} />
-              <span>
-                Harga minimum dan anggaran maksimal tiap perusahaan terisolasi di server. Seluruh profil perusahaan, dokumen, dan transaksi pada lingkungan ini menggunakan data sintetis.
-              </span>
-            </div>
-          </section>
-        </main>
-
-        <footer className="login-footer">
-          <span>© 2026 ReWeave · Tech League 2026</span>
-          <span>Seluruh perusahaan dan transaksi adalah data sintetis</span>
-        </footer>
-      </div>
+          <p className="login-security-note">
+            <LockKeyhole size={15} aria-hidden="true" />
+            Batas harga tiap perusahaan disimpan di server dan tidak pernah dikirim ke pihak lawan.
+          </p>
+        </div>
+        <footer className="login-footer">© 2026 ReWeave</footer>
+      </main>
     </div>
   );
 }

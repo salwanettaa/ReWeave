@@ -143,7 +143,7 @@ export default function RequirementsPage() {
       <div><h1>Kebutuhan material</h1><p>Tulis spesifikasi produksi Anda, lalu cari material sisa yang lolos jenis, volume, dan jarak.</p></div>
       {company.role === "buyer" && <button className="button button-primary" onClick={openCreate}><Plus size={17} /> Tambah kebutuhan</button>}
     </div>
-    <div className="notice-strip"><span className="notice-icon"><LockKeyhole size={17} /></span><div><strong>Budget Anda tetap privat</strong><p>Batas harga maksimum hanya digunakan untuk evaluasi sistem pada dataset sintetis dan tidak ditampilkan pada workspace Producer.</p></div></div>
+    <div className="notice-strip"><span className="notice-icon"><LockKeyhole size={17} /></span><div><strong>Budget Anda tetap privat</strong><p>Batas harga maksimum hanya dipakai server untuk menilai tawaran dan tidak pernah ditampilkan ke Producer atau agennya.</p></div></div>
     {company.role !== "buyer" ? <EmptyState icon={<Search size={26} />} title="Ini adalah workspace Buyer" description="Halaman ini untuk Buyer. Keluar lewat menu akun di kanan atas, lalu masuk dengan akun Buyer." /> :
       <div className="requirements-layout">
         <section>
@@ -178,7 +178,7 @@ export default function RequirementsPage() {
               <h3>{listing.title}</h3><p>{number(listing.quantity)} kg · {listing.city} · {listing.condition}</p>
               <div className="score-rail"><i style={{ width: `${score}%` }} /></div>
               <div className="score-labels"><span>Material {dimensions.material}/30</span><span>Kualitas {dimensions.quality}/25</span><span>Volume {dimensions.quantity}/15</span><span>Ekonomi {dimensions.economic}/20</span><span>Logistik {dimensions.logistics}/10</span></div>
-              <small className="candidate-note">{gaps.length ? `${gaps.join(" · ")}. ` : ""}Kualitas fisik belum diverifikasi. {apiMode ? "Skor dihitung server." : "Tarif rute sintetis."}</small>
+              <small className="candidate-note">{gaps.length ? `${gaps.join(" · ")}. ` : ""}Kualitas fisik belum diverifikasi. {apiMode ? "Skor dihitung server." : "Skor dihitung dari tabel tarif rute."}</small>
               <button className="button button-primary full" onClick={() => openDeal(listing.id, selected.id)}>Buka deal room</button>
             </div>)}</div>}</>}
         </aside>

@@ -12,7 +12,7 @@ const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mo
 export const metadata: Metadata = {
   title: "ReWeave: sourcing material sisa industri",
   description:
-    "Workspace B2B untuk mencocokkan material sisa industri dengan kebutuhan pabrik, dengan negosiasi agen dan persetujuan dua pihak (data sintetis).",
+    "Workspace B2B untuk mencocokkan material sisa industri dengan kebutuhan pabrik, dengan negosiasi agen dan persetujuan dua pihak.",
 };
 
 export default async function RootLayout({
