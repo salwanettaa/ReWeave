@@ -146,5 +146,5 @@ Ikuti [konfigurasi Supabase Auth](docs/SUPABASE_SETUP.md#login-individu) sebelum
 - **Erick** — Video Demonstrasi · Modul Waste Upload/Extraction, PDF Draft, & Dual Approval
 
 ### Lisensi & Deklarasi AI
-- Daftar lengkap library *open-source*, versi, lisensi, serta deklarasi alat bantu AI selama pengembangan (*Google Antigravity*, *OpenSpec CLI*) dan model AI runtime (*Gemini 2.5 Flash*, *Groq Llama 3.3 70B*) dicatat dan diperbarui otomatis di [`docs/AI_AND_LICENSES.md`](./docs/AI_AND_LICENSES.md).
+- Daftar lengkap library *open-source*, versi, lisensi, serta deklarasi alat bantu AI selama pengembangan (*Google Antigravity*, *OpenSpec CLI*, *OpenAI Codex*, *Claude Code*) dan model AI runtime (*Gemini 2.5 Flash*, *Groq Llama 3.3 70B*) dicatat dan diperbarui otomatis di [`docs/AI_AND_LICENSES.md`](./docs/AI_AND_LICENSES.md).
 - Seluruh data perusahaan, pengguna, dokumen laporan limbah, dan tarif logistik dalam repositori ini adalah **data sintetis/fiktif** untuk keperluan kompetisi **Tech League 2026 — GDG on Campus IPB University**.
