@@ -20,7 +20,7 @@ import { companies, matchListing, number, sampleListing, type Listing, type Requ
 import { apiRequest, errorMessage, listingPayload } from "@/lib/client/workspace-api";
 
 export default function ListingsPage() {
-  const { state, company, addListing, updateListing, addDeal, dataMode, ready } = useDemo();
+  const { state, company, addListing, updateListing, addDeal, dataMode, ready, refresh } = useDemo();
   const apiMode = dataMode === "database";
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -323,6 +323,8 @@ export default function ListingsPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ listingId: selected.id, requirementId }),
         });
+        // Load the new deal into the workspace first, or the deal room opens on "Deal tidak ditemukan".
+        await refresh();
         router.push(`/deals/${result.deal.id}`);
       } catch (cause) {
         setError(errorMessage(cause, "Deal room gagal dibuat."));

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { toast } from "@/components/toast";
+import { RouteLoading } from "@/components/route-loading";
 import { OfferChart } from "@/components/offer-chart";
 import { useParams } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -91,7 +92,20 @@ function DealRoom() {
       window.removeEventListener("focus", check);
     };
   }, [watch, params.id, company.id]);
+  // A deal opened from a link or notification may be newer than the loaded workspace: reload once before saying it is missing.
+  const [lookedUp, setLookedUp] = useState<string | null>(null);
+  useEffect(() => {
+    if (!apiMode || deal || lookedUp === params.id) return;
+    let live = true;
+    Promise.resolve(poll()).finally(() => {
+      if (live) setLookedUp(params.id);
+    });
+    return () => {
+      live = false;
+    };
+  }, [apiMode, deal, lookedUp, params.id]);
 
+  if (!deal && apiMode && lookedUp !== params.id) return <RouteLoading label="Memuat deal room..." />;
   if (!deal || !listing || !requirement || !buyer || (company.role === "buyer" && company.id !== buyer.id))
     return (
       <EmptyState

@@ -117,6 +117,8 @@ export default function RequirementsPage() {
     if (apiMode) {
       try {
         const result = await apiRequest<{ deal: { id: string } }>("/api/deals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ listingId, requirementId }) });
+        // Load the new deal into the workspace first, or the deal room opens on "Deal tidak ditemukan".
+        await refresh();
         router.push(`/deals/${result.deal.id}`);
       } catch (error) { setFormError(errorMessage(error, "Deal room gagal dibuat.")); }
       return;
