@@ -3,7 +3,6 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Bell,
   CircleHelp,
   ChevronDown,
   Handshake,
@@ -21,6 +20,7 @@ import { LoginScreen } from "@/components/login-screen";
 import { RouteLoading } from "@/components/route-loading";
 import { OnboardingTour, type TourKey } from "@/components/onboarding-tour";
 import { Toaster } from "@/components/toast";
+import { NotificationBell } from "@/components/notification-bell";
 
 function tourFor(pathname: string, role: "buyer" | "producer"): TourKey | null {
   if (pathname === "/") return "dashboard";
@@ -133,10 +133,7 @@ function ShellContent({ children }: { children: React.ReactNode }) {
                 <CircleHelp size={19} />
               </button>
             )}
-            <Link className="icon-button top-icon" href="/deals" aria-label={pending > 0 ? `${pending} deal menunggu persetujuan` : "Deal room"}>
-              <Bell size={18} />
-              {pending > 0 && <i />}
-            </Link>
+            <NotificationBell key={company.id} state={state} role={company.role} ready={ready} />
             <button
               className="icon-button top-icon"
               title={dataMode === "database" ? "Muat ulang data" : "Reset data lokal"}

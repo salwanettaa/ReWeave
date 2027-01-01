@@ -50,6 +50,7 @@ function DealRoom() {
   const apiMode = dataMode === "database";
   const [acknowledgedKey, setAcknowledgedKey] = useState("");
   const [manualPrice, setManualPrice] = useState("");
+  const [revising, setRevising] = useState(false);
   const [running, setRunning] = useState(false);
   const approvalRef = useRef<HTMLElement>(null);
   const [approvalVisible, setApprovalVisible] = useState(false);
@@ -199,7 +200,7 @@ function DealRoom() {
   }
   async function revise() {
     if (!deal || !listing || !isParty || running) return;
-    const nextPrice = needsHuman ? Number(manualPrice) : (deal.agreedPrice ?? listing.askingPrice) - 100;
+    const nextPrice = Number(manualPrice);
     if (!Number.isSafeInteger(nextPrice) || nextPrice <= 0)
       return setActionError("Isi harga positif dalam rupiah.");
     setActionError("");
@@ -225,6 +226,7 @@ function DealRoom() {
         }
         if (!(await refresh())) throw new Error("Workspace gagal dimuat ulang.");
         setManualPrice("");
+        setRevising(false);
         toast(`Tawaran baru ${rupiah(nextPrice)}/kg terkirim.`);
       } catch (error) {
         setActionError(errorMessage(error, "Revisi terms gagal disimpan."));
@@ -234,6 +236,8 @@ function DealRoom() {
       return;
     }
     updateDeal(reviseDeal(deal, nextPrice));
+    setManualPrice("");
+    setRevising(false);
     toast(`Tawaran baru ${rupiah(nextPrice)}/kg terkirim.`);
   }
   async function downloadDraft() {
@@ -570,12 +574,64 @@ function DealRoom() {
                   <button className="text-link" disabled={downloading || evidence.voided} onClick={downloadDraft}>
                     <Download size={15} /> {downloading ? "Membuat PDF..." : "Unduh draft MoU/PO"}
                   </button>
-                  {deal.status === "PENDING_APPROVAL" && (
-                    <button className="text-link subtle" disabled={running} onClick={revise}>
-                      <RefreshCw size={14} /> Revisi harga −Rp100
+                  {deal.status === "PENDING_APPROVAL" && isParty && !revising && (
+                    <button
+                      className="text-link subtle"
+                      disabled={running}
+                      onClick={() => {
+                        setManualPrice(String(deal.agreedPrice ?? ""));
+                        setRevising(true);
+                      }}
+                    >
+                      <RefreshCw size={14} /> Ajukan harga lain
                     </button>
                   )}
                 </div>
+                {revising && deal.status === "PENDING_APPROVAL" && (() => {
+                  const price = Number(manualPrice);
+                  const qty = snapshot?.quantity ?? demoCost?.quantity;
+                  const delta = qty && price > 0 && deal.agreedPrice ? qty * (price - deal.agreedPrice) : undefined;
+                  return (
+                    <div className="revise-box">
+                      <label>
+                        Harga baru (Rp/kg)
+                        <input
+                          type="number"
+                          min="1"
+                          inputMode="numeric"
+                          autoFocus
+                          value={manualPrice}
+                          disabled={running}
+                          onChange={(event) => {
+                            setReview(undefined);
+                            setActionError("");
+                            setManualPrice(event.target.value);
+                          }}
+                        />
+                      </label>
+                      {delta !== undefined && delta !== 0 && (
+                        <p className="revise-preview">
+                          Total biaya {delta > 0 ? "naik" : "turun"} <strong>{rupiah(Math.abs(delta))}</strong> untuk {number(qty ?? 0)} kg.
+                        </p>
+                      )}
+                      <p className="revise-warning">
+                        Mengirim harga baru membuat syarat versi {deal.termsVersion + 1}. Persetujuan yang sudah ada dibatalkan dan kedua pihak perlu menyetujui ulang.
+                      </p>
+                      <div className="revise-actions">
+                        <button
+                          className="button button-primary"
+                          disabled={running || !(price > 0) || price === deal.agreedPrice}
+                          onClick={revise}
+                        >
+                          {running ? "Mengirim..." : "Kirim harga baru"}
+                        </button>
+                        <button className="button button-ghost" disabled={running} onClick={() => setRevising(false)}>
+                          Batal
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
                 <p className="draft-disclaimer">
                   Draft ini belum merupakan kontrak hukum yang mengikat.
                 </p>
