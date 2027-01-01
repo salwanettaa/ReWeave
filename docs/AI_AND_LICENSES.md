@@ -12,9 +12,20 @@ Bagian dependensi **diperbarui otomatis** oleh `scripts/sync-licenses.mjs` (lewa
 | **Google Antigravity** (Gemini models) | Brainstorming arsitektur, penyusunan spec, *vibe coding*, debugging, dokumentasi | IDE & AI coding assistant (dideklarasikan di Surat Orisinalitas) |
 | **OpenSpec CLI (`@fission-ai/openspec` v2.4.2)** | *Spec-driven development* workflow (`explore → propose → apply → archive`) | Open-source (`MIT` License) |
 | **OpenAI Codex** | Implementasi CI, pengujian, dan dokumentasi merge checks | AI coding assistant; deklarasikan pada Surat Orisinalitas dan Pitch Deck |
+| **Claude Code** (Anthropic, model Claude Opus) | Polesan UI/UX, onboarding tour, notifikasi, revisi harga, landing page `/welcome`, perbaikan bug, verifikasi di production, README, naskah demo, serta kode video promo | AI coding assistant; deklarasikan pada Surat Orisinalitas, Proposal, dan Pitch Deck |
 | **GitHub Actions / CodeQL / Dependabot** | CI, analisis keamanan, dan pembaruan dependensi | Layanan GitHub; bukan dependensi runtime |
 
-*(Tambahkan baris baru jika anggota tim lain memakai Cursor, GitHub Copilot, Claude Code, atau ChatGPT.)*
+*(Tambahkan baris baru jika anggota tim lain memakai Cursor, GitHub Copilot, atau ChatGPT.)*
+
+### Aset video promo (di luar aplikasi)
+
+Video promo animasi dibuat di folder terpisah (`ReWeave-video`, bukan bagian dari repo ini dan tidak ikut di-deploy). Video ini adalah ilustrasi, bukan video demonstrasi one-take; angka di dalamnya berasal dari data demo fiktif.
+
+| Tool | Kegunaan | Lisensi |
+| :--- | :--- | :--- |
+| **Remotion** (`remotion`, `@remotion/cli` 4.0.553) | Menyusun dan merender animasi video dari kode React | Remotion License (Free License untuk perorangan dan organisasi kecil) |
+| **`@remotion/google-fonts`** 4.0.553 | Memuat font Plus Jakarta Sans dan JetBrains Mono | `MIT` |
+| **`edge-tts`** 7.4.3 dengan suara **Microsoft Edge `id-ID-ArdiNeural`** | *Voice-over* bahasa Indonesia yang dibuat oleh AI (text-to-speech) | `LGPL-3.0-only AND MIT`; suara sintetis, bukan suara anggota tim |
 
 ---
 
