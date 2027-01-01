@@ -229,7 +229,8 @@ export function OnboardingTour({
     if (!open) return;
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") close();
-      else if (event.key === "ArrowRight") next();
+      // Enter on the card itself advances; on a focused button the button handles it.
+      else if (event.key === "ArrowRight" || (event.key === "Enter" && event.target === cardRef.current)) next();
       else if (event.key === "ArrowLeft") back();
     }
     window.addEventListener("keydown", onKey);

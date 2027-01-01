@@ -15,7 +15,9 @@ export function OfferChart({ entries, agreed }: { entries: AgentEntry[]; agreed?
   const prices = offers.map((o) => o.price).concat(agreed ?? []);
   const min = Math.min(...prices);
   const max = Math.max(...prices);
-  const span = max - min || 1;
+  // Agreement on the opening price draws a flat line with nothing to read; the feed already says it.
+  if (max === min) return null;
+  const span = max - min;
   const x = (i: number) => PAD.left + (i / Math.max(1, offers.length - 1)) * (W - PAD.left - PAD.right);
   const y = (price: number) => PAD.top + (1 - (price - min) / span) * (H - PAD.top - PAD.bottom);
 
