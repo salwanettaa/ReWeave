@@ -59,6 +59,11 @@ function ShellContent({ children }: { children: React.ReactNode }) {
   const [accountOpen, setAccountOpen] = useState(false);
   const [tourSignal, setTourSignal] = useState(0);
 
+  // The landing page renders without the workspace frame, signed in or not.
+  if (pathname === "/welcome") {
+    return <>{children}</>;
+  }
+
   if (!authenticated) {
     return <LoginScreen onLogin={login} />;
   }
