@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { WeaveMotif } from "@/components/weave-motif";
@@ -34,12 +35,12 @@ export function LoginScreen({
   return (
     <div className="login-shell">
       <section className="login-brand" aria-labelledby="login-headline">
-        <div className="login-brand-mark">
+        <Link href="/welcome" className="login-brand-mark" aria-label="ReWeave, tentang produk">
           <BrandMark size={38} className="login-logo" />
           <span>
             re<span className="brand-accent-light">weave</span>
           </span>
-        </div>
+        </Link>
         <div className="login-brand-copy">
           <h1 id="login-headline">
             <span className="rise" style={{ animationDelay: "80ms" }}>Sisa produksi satu pabrik,</span>{" "}

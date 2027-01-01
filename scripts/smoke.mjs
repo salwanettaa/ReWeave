@@ -8,7 +8,13 @@ import path from "node:path";
 export async function checkProductionServer(baseUrl) {
   const root = await fetch(baseUrl, { redirect: "manual" });
   assert.equal(root.status, 307);
-  assert.equal(new URL(root.headers.get("location"), baseUrl).pathname, "/login");
+  // Signed-out visitors to the bare domain land on the public landing page; deep links go to sign-in.
+  assert.equal(new URL(root.headers.get("location"), baseUrl).pathname, "/welcome");
+  const landing = await fetch(new URL("/welcome", baseUrl));
+  assert.equal(landing.status, 200, "landing page should respond with HTTP 200");
+  assert.match(await landing.text(), /bahan baku/);
+  const deep = await fetch(new URL("/deals", baseUrl), { redirect: "manual" });
+  assert.equal(new URL(deep.headers.get("location"), baseUrl).pathname, "/login");
   const home = await fetch(new URL("/login", baseUrl));
   assert.equal(home.status, 200, "homepage should respond with HTTP 200");
   assert.match(home.headers.get("content-type") ?? "", /text\/html/);
