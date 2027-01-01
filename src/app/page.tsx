@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ChartNoAxesCombined, ChevronRight, CircleDollarSign, FileText, Handshake, Leaf, PackageCheck, Plus, Search } from "lucide-react";
+import { ArrowRight, ChartNoAxesCombined, Check, ChevronRight, CircleDollarSign, FileText, Handshake, Leaf, PackageCheck } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, EmptyState, SectionHeading, StatusBadge } from "@/components/demo-ui";
 import { WeaveMotif } from "@/components/weave-motif";
@@ -25,6 +25,26 @@ export default function HomePage() {
   const activeListings = state.listings.filter((item) => item.status === "ACTIVE").length;
   const pendingApproval = state.deals.filter((deal) => deal.status === "PENDING_APPROVAL").length;
   const running = state.deals.filter((deal) => !["EXECUTED", "FAILED", "REJECTED"].includes(deal.status)).length;
+  // Onboarding checklist: every tick is derived from real workspace data, never from clicks on the list itself.
+  const mineReqs = state.requirements.filter((item) => item.companyId === company.id);
+  const firstDeal = state.deals[0];
+  const negotiated = state.deals.find((deal) => deal.entries.length > 0);
+  const approvedMine = state.deals.some((deal) => (buyer ? deal.approvedBuyer : deal.approvedProducer) || deal.status === "EXECUTED");
+  const dealHref = (deal?: { id: string }) => (deal ? `/deals/${deal.id}` : "/deals");
+  const steps = [
+    ...(buyer
+      ? [{ label: "Tulis kebutuhan material", hint: "Spesifikasi, volume, kota, dan budget privat.", cta: "Buat", href: "/requirements", done: mineReqs.length > 0 }]
+      : [
+          { label: "Unggah laporan sisa produksi", hint: "PDF atau CSV, atau pakai contoh laporan.", cta: "Unggah", href: "/listings", done: state.listings.length > 0 },
+          { label: "Konfirmasi hasil ekstraksi", hint: "Periksa tiap field sebelum material ditawarkan.", cta: "Periksa", href: "/listings", done: activeListings > 0 },
+        ]),
+    { label: "Buka deal room dari kandidat", hint: buyer ? "Pilih pasokan dengan skor tertinggi." : "Pilih Buyer dengan skor tertinggi.", cta: "Cari", href: buyer ? "/requirements" : "/listings", done: state.deals.length > 0 },
+    { label: "Jalankan negosiasi agen", hint: "Dua agen bertukar maksimal 3 putaran tawaran.", cta: "Jalankan", href: dealHref(firstDeal), done: !!negotiated },
+    { label: "Setujui syarat", hint: "Tinjau biaya, centang pernyataan, lalu setujui.", cta: "Tinjau", href: dealHref(negotiated ?? firstDeal), done: approvedMine },
+    { label: "Deal selesai", hint: "Menunggu pihak lain menyetujui versi syarat yang sama.", cta: "Lihat", href: dealHref(negotiated ?? firstDeal), done: state.deals.some((deal) => deal.status === "EXECUTED") },
+  ];
+  const done = steps.filter((step) => step.done).length;
+  const nextIndex = steps.findIndex((step) => !step.done);
 
   return <div className="page-stack">
     <section className="dashboard-hero">
@@ -68,12 +88,21 @@ export default function HomePage() {
             return <Link href={`/deals/${deal.id}`} className="activity-row" key={deal.id}><span className="activity-avatar"><Handshake size={18} /></span><span className="activity-name"><strong>{listing?.title ?? "Material"}</strong><small>{companies.find((item) => item.id === req?.companyId)?.name} · {number(listing?.quantity ?? 0)} kg</small></span><StatusBadge status={deal.status} /><ChevronRight size={17} aria-hidden="true" /></Link>;
           })}</div>}
       </section>
-      <section className="panel quick-panel">
-        <SectionHeading title="Langkah berikutnya" />
-        {buyer
-          ? <Link href="/requirements" className="quick-action"><span className="quick-icon purple"><Search size={20} /></span><span><strong>Atur kebutuhan material</strong><small>Spesifikasi, volume, dan budget privat</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
-          : <Link href="/listings" className="quick-action"><span className="quick-icon green"><Plus size={20} /></span><span><strong>Unggah material sisa</strong><small>Periksa hasil ekstraksi sebelum matching</small></span><ChevronRight size={18} aria-hidden="true" /></Link>}
-        <Link href="/deals" className="quick-action"><span className="quick-icon green"><Handshake size={20} /></span><span><strong>Tinjau deal room</strong><small>Negosiasi agen dan persetujuan dua pihak</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
+      <section className="panel quick-panel" data-tour="checklist">
+        <SectionHeading title="Langkah berikutnya" description={`${done} dari ${steps.length} langkah selesai`} />
+        <div className="checklist-bar" aria-hidden="true"><i style={{ width: `${(done / steps.length) * 100}%` }} /></div>
+        <ol className="checklist">
+          {steps.map((step, index) => {
+            const status = step.done ? "done" : index === nextIndex ? "next" : "todo";
+            return <li key={step.label} className={status}>
+              <span className="checklist-mark" aria-hidden="true">{step.done ? <Check size={14} strokeWidth={3} /> : index + 1}</span>
+              <span className="checklist-copy"><strong>{step.label}</strong>{status === "next" && <small>{step.hint}</small>}</span>
+              {status === "next" && <Link href={step.href} className="button button-primary checklist-go">{step.cta}</Link>}
+              <span className="sr-only">{step.done ? "selesai" : "belum"}</span>
+            </li>;
+          })}
+        </ol>
+        {nextIndex === -1 && <p className="checklist-done">Semua langkah selesai. Ulangi dengan material atau kebutuhan baru kapan saja.</p>}
       </section>
     </div>
 

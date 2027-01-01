@@ -4,7 +4,8 @@
 
 > **Kompetisi:** Tech League 2026 (GDG on Campus IPB University) — Cabang *Software Development*  
 > **Tema:** *"Agentic Era: Human-AI Collaboration in the Digital Economy"*  
-> **Status Repo Saat Ini:** Demo interaktif empat halaman tersedia dengan data sintetis. Skema PostgreSQL, migrasi, seed, dan route backend tersedia; UI masih menjalankan alur demo browser. Integrasi Gemini/Groq dan autentikasi produksi belum aktif.
+> **Demo:** https://re-weave-pied.vercel.app (akun demo dibagikan terpisah kepada juri)  
+> **Status:** Empat halaman terhubung ke PostgreSQL lewat API server, dengan login individu Supabase per perusahaan. Agen negosiasi memilih tool lewat Gemini dengan fallback Groq bila API key dikonfigurasi; harga, batas privat, dan biaya selalu diputuskan fungsi server. Tanpa `DATABASE_URL`, aplikasi berjalan sebagai demo lokal di browser.
 
 ---
 
@@ -96,11 +97,9 @@ Aplikasi akan berjalan di `http://localhost:3000`.
 
 ---
 
-## Current Demo Implementation
+## Akun dan data
 
-Sign in with an individual account assigned to a workspace. Use separate buyer and producer accounts with a shared database for dual approval.
-
-Local browser storage is reserved for synthetic data and is isolated per user and company.
+Setiap akun individu terikat ke satu workspace perusahaan lewat metadata Supabase, jadi pendaftaran mandiri dan reset password sengaja tidak disediakan: akun dibuat dan dipulihkan oleh admin. Dual approval membutuhkan dua akun (Buyer dan Producer) pada database yang sama. Tanpa database, data demo disimpan di browser, terpisah per pengguna dan perusahaan.
 
 ## Testing and CI
 
@@ -121,14 +120,16 @@ GitHub Actions runs these checks on pull requests targeting `main` and pushes to
 
 See [CI and merge checks](./docs/CI_AND_PRODUCTION.md) for required branch protection settings. Vercel deployment is managed separately.
 
-## Usage Example (Alur Demo End-to-End; Planned)
+## Alur Demo End-to-End
 
-1. Masuk dengan akun individu milik Buyer CV Furnitur Nusantara.
-2. Pada **Material Requirements** (`/requirements`), lihat atau buat profil kebutuhan kain pelapis sofa (300–800 kg, biaya supplier pembanding Rp8.000/kg).
-3. Keluar dan masuk sebagai **Producer** (*PT Tekstil Maju Jaya — Bandung*), buka **Upload Waste & Listings** (`/listings`), lalu unggah laporan PDF/CSV atau klik **Load Sample A**.
-4. Periksa hasil ekstraksi AI beserta *confidence score*, lalu klik **Confirm & Activate Listing** (Human Checkpoint #1).
-5. Pilih salah satu dari 1–3 kandidat Buyer yang lolos *matching* (mis. *CV Furnitur Nusantara* untuk skenario deal berhasil, atau *PT Sofa Nyaman Abadi* untuk skenario penolakan karena kualitas/ongkir), lalu klik **Open Deal Room**.
-6. Di **Deal Room** (`/deals/[id]`), klik **Run Multi-Agent Negotiation**, pantau **Tool Execution Log** & **Economic Breakdown** deterministik, unduh **Draft MoU/PO (PDF)**, lalu lakukan **Approve** di kedua sisi akun secara terpisah hingga status berubah menjadi `EXECUTED` dan metrik **Dashboard** (`/`) diperbarui.
+Panduan naratif untuk video dan juri ada di [`docs/demo-script.md`](./docs/demo-script.md).
+
+1. Masuk sebagai **Producer** (PT Tekstil Maju Jaya, Cimahi). Tur singkat muncul sekali di tiap halaman; tombol **?** di topbar membukanya lagi.
+2. Di **Material Sisa** (`/listings`), unggah laporan PDF/CSV atau pilih **Sample A**. Periksa tiap field beserta tingkat keyakinannya, lalu konfirmasi (tinjauan manusia 1 dari 2).
+3. Pilih kandidat Buyer (mis. CV Furnitur Nusantara, skor 98/100), lalu **Buka deal room**.
+4. Di **Deal Room** (`/deals/[id]`), klik **Jalankan negosiasi**. Grafik *Pergerakan harga*, feed percakapan agen, *Tool execution log*, dan rincian biaya dari server tampil di satu halaman. Harga bisa direvisi lewat **Ajukan harga lain**; revisi membuat versi syarat baru dan membatalkan persetujuan lama.
+5. Centang pernyataan inspeksi, klik **Setujui syarat**, lalu keluar.
+6. Masuk sebagai **Buyer** (CV Furnitur Nusantara). Lonceng notifikasi memberi tahu bahwa Producer sudah menyetujui. Setujui versi syarat yang sama; status menjadi `EXECUTED` dan dashboard serta checklist *Langkah berikutnya* diperbarui.
 
 ---
 

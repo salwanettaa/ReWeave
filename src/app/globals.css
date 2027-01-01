@@ -633,3 +633,48 @@ h1 .rise { display: inline-block; }
   .offer-line { animation: none; stroke-dashoffset: 0; }
   .offer-dot, .toast, .approve-bar { animation: none; }
 }
+
+/* ---------- Notification bell ---------- */
+/* Stays visible on phones too: it is the only place that says what changed while you were away. */
+.bell-wrap { position: relative; }
+.bell-button i { position: absolute; width: 8px; height: 8px; background: #c8643f; border-radius: 50%; top: 8px; right: 8px; box-shadow: 0 0 0 2px var(--surface); }
+.bell-panel { position: absolute; right: -8px; top: 52px; width: min(360px, calc(100vw - 24px)); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 44px #24362b2e; z-index: 60; overflow: hidden; animation: tour-pop .22s cubic-bezier(.2, .9, .3, 1.1) both; }
+.bell-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.bell-head a { font-size: 13px; font-weight: 700; color: var(--purple); }
+.bell-panel ul { list-style: none; margin: 0; padding: 6px; max-height: 360px; overflow-y: auto; }
+.bell-panel li a { display: flex; gap: 12px; padding: 10px; border-radius: 10px; color: inherit; }
+.bell-panel li a:hover { background: #f4f6f3; }
+.bell-panel li strong { display: block; font-size: 13.5px; color: var(--ink); }
+.bell-panel li small { display: block; font-size: 13px; line-height: 1.45; color: var(--text-2); margin-top: 2px; }
+.bell-dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: #d5dbd3; }
+.needs-action .bell-dot { background: #c8643f; }
+.bell-empty { margin: 0; padding: 18px 16px 20px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+@media (max-width: 760px) { .bell-panel { position: fixed; left: 12px; right: 12px; top: 66px; width: auto; } }
+@media (prefers-reduced-motion: reduce) { .bell-panel { animation: none; } }
+
+/* ---------- Dashboard checklist ---------- */
+/* Ticks come from workspace data, so the list doubles as a progress report for a new company. */
+.checklist-bar { height: 6px; border-radius: 6px; background: #eef1ec; margin: -4px 0 14px; overflow: hidden; }
+.checklist-bar i { display: block; height: 100%; background: var(--green); border-radius: 6px; transition: width .5s cubic-bezier(.2, .7, .2, 1); }
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.checklist li { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 10px; font-size: 14px; }
+.checklist li.next { background: var(--purple-soft); }
+.checklist-mark { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #cfd6cc; font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--muted); }
+.checklist li.done .checklist-mark { background: var(--green); border-color: var(--green); color: #fff; }
+.checklist li.next .checklist-mark { border-color: var(--purple); color: var(--purple); background: #fff; }
+.checklist-copy { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.checklist li.done strong { color: var(--muted); font-weight: 600; text-decoration: line-through; text-decoration-color: #c5cdc2; }
+.checklist li.todo strong { color: var(--text-2); font-weight: 600; }
+.checklist li.next strong { color: var(--ink); }
+.checklist-copy small { font-size: 12.5px; color: var(--text-2); line-height: 1.4; }
+.checklist-go { flex: none; min-height: 34px; padding: 0 14px; font-size: 13px; }
+.checklist-done { margin: 12px 0 0; font-size: 13px; color: var(--green-text); }
+@media (prefers-reduced-motion: reduce) { .checklist-bar i { transition: none; } }
+
+/* ---------- Price revision ---------- */
+.revise-box { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fafbf9; display: grid; gap: 10px; }
+.revise-box label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.revise-box input { height: 42px; border: 1px solid #cfd6cc; border-radius: 10px; padding: 0 12px; font-family: var(--font-mono); font-size: 15px; color: var(--ink); background: #fff; }
+.revise-preview { margin: 0; font-size: 13px; color: var(--ink); }
+.revise-warning { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--amber-text); }
+.revise-actions { display: flex; gap: 8px; flex-wrap: wrap; }
